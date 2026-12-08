@@ -12,6 +12,7 @@ import { GradientButton, Hint } from "@/components/kit";
 import { buttonVariants } from "@/components/ui/button";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { hasLink } from "@/lib/links";
+import { PERSONAL_INFO_LABEL, personalInfoIn } from "@/lib/personal-info";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/stores/chat-store";
@@ -37,7 +38,12 @@ export function Composer() {
 
   const chatting = status === "chatting";
   const canSend = chatting && text.trim().length > 0;
-  const draftHasLink = chatting && hasLink(text);
+  const draftPersonal = chatting ? personalInfoIn(text) : null;
+  const draftWarning = draftPersonal
+    ? `Heads up: that looks like ${PERSONAL_INFO_LABEL[draftPersonal]}. Strangers can save it and share it. Only send it if you're sure.`
+    : chatting && hasLink(text)
+      ? "Heads up: links aren't clickable here, and the stranger will see a safety warning. Never share personal info or your socials with someone you just met."
+      : null;
 
   const [prevStatus, setPrevStatus] = useState(status);
   if (status !== prevStatus) {
@@ -186,7 +192,7 @@ export function Composer() {
             )}
           </AnimatePresence>
           <AnimatePresence initial={false}>
-            {draftHasLink && (
+            {draftWarning && (
               <motion.div
                 initial={{ opacity: 0, y: 8, height: 0 }}
                 animate={{ opacity: 1, y: 0, height: "auto" }}
@@ -197,10 +203,7 @@ export function Composer() {
               >
                 <div className="flex items-start gap-2 rounded-2xl bg-amber-500/10 px-3.5 py-2 text-xs text-amber-700 dark:text-amber-300">
                   <ShieldAlertIcon className="mt-px size-3.5 shrink-0" />
-                  <span>
-                    Heads up: links aren&apos;t clickable here, and the stranger will see a safety warning. Never share
-                    personal info or your socials with someone you just met.
-                  </span>
+                  <span>{draftWarning}</span>
                 </div>
               </motion.div>
             )}

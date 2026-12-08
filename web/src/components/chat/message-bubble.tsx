@@ -4,12 +4,13 @@ import { AlertCircleIcon, ReplyIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { memo, useState } from "react";
 import { useJumpToMessage } from "@/components/chat/jump-context";
-import { LinkNote } from "@/components/chat/link-note";
+import { SafetyNote } from "@/components/chat/safety-note";
 import { TranslationNote } from "@/components/chat/translation-note";
 import { MessageActions } from "@/components/chat/message-actions";
 import { ReactionsDialog } from "@/components/chat/reactions-dialog";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
 import { hasLink, splitLinks } from "@/lib/links";
+import { personalInfoIn } from "@/lib/personal-info";
 import { myLanguage, translationSupported } from "@/lib/translate";
 import { spring } from "@/lib/motion";
 import type { Reaction } from "@/lib/socket-events";
@@ -65,6 +66,7 @@ export const MessageBubble = memo(function MessageBubble({
   const showingTranslation = translation?.status === "done" && translation.showing && !message.unsent;
   const parts = splitLinks(showingTranslation ? translation.text : message.text);
   const withLink = !message.unsent && hasLink(message.text);
+  const personalInfo = message.unsent ? null : personalInfoIn(message.text);
   const canTranslate = !mine && !message.unsent && translationSupported();
   const reactions = [message.reactions.stranger, message.reactions.me].filter(Boolean) as Reaction[];
   const uniqueReactions = [...new Set(reactions)];
@@ -99,7 +101,8 @@ export const MessageBubble = memo(function MessageBubble({
         reactions.length > 0 && "mb-3",
       )}
     >
-      {withLink && <LinkNote mine={mine} />}
+      {personalInfo && <SafetyNote kind={personalInfo} mine={mine} />}
+      {withLink && <SafetyNote kind="link" mine={mine} />}
 
       {replyLabel && (
         <div className={cn("flex max-w-[85%] flex-col sm:max-w-[72%]", mine ? "items-end" : "items-start")}>
