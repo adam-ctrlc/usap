@@ -61,6 +61,8 @@ interface ChatState {
   me: MatchPayload["you"] | null;
   commonInterests: string[];
   sharedLanguage: string | null;
+  /** Related topic when there's no exact shared interest, e.g. "gaming". */
+  sharedTopic: string | null;
   messages: UiMessage[];
   /** Your latest message the stranger has seen. */
   seenId: string | null;
@@ -157,6 +159,7 @@ export const useChatStore = create<ChatState>()(
       me: null,
       commonInterests: [],
       sharedLanguage: null,
+      sharedTopic: null,
       messages: [],
       seenId: null,
       pendingDraft: null,
@@ -275,6 +278,7 @@ export const useChatStore = create<ChatState>()(
           stranger: null,
           commonInterests: [],
           sharedLanguage: null,
+          sharedTopic: null,
           seenId: null,
           pendingDraft: null,
           translatable: {},
@@ -341,7 +345,7 @@ export const useChatStore = create<ChatState>()(
         else if (status === "searching") set({ status: "connecting" });
       },
       _onSearching: () => set({ status: "searching" }),
-      _onMatched: ({ stranger, you, commonInterests, sharedLanguage }) => {
+      _onMatched: ({ stranger, you, commonInterests, sharedLanguage, sharedTopic }) => {
         if (!get().muted) sounds.match();
         if (get().notify) void notify("You're matched", `Say hi to ${stranger.nickname}`, "usap-match");
         lastSeenSent = null;
@@ -351,6 +355,7 @@ export const useChatStore = create<ChatState>()(
           me: you,
           commonInterests,
           sharedLanguage: sharedLanguage ?? null,
+          sharedTopic: sharedTopic ?? null,
           messages: [],
           seenId: null,
           pendingDraft: null,

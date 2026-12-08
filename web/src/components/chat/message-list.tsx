@@ -32,6 +32,7 @@ function ChatIntro() {
   const me = useChatStore((s) => s.me);
   const common = useChatStore((s) => s.commonInterests);
   const sharedLanguage = useChatStore((s) => s.sharedLanguage);
+  const sharedTopic = useChatStore((s) => s.sharedTopic);
   const chatting = useChatStore((s) => s.status === "chatting");
   const saidSomething = useChatStore((s) => s.messages.some((m) => m.from === "me"));
   const suggestDraft = useChatStore((s) => s.suggestDraft);
@@ -73,6 +74,14 @@ function ChatIntro() {
               #{c}
             </Chip>
           ))}
+        </div>
+      )}
+      {common.length === 0 && sharedTopic && (
+        <div className="mt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground">
+          You&apos;re both into
+          <Chip size="sm" animated delay={0.2}>
+            {sharedTopic}
+          </Chip>
         </div>
       )}
       {sharedLanguage && (

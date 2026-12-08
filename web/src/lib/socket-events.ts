@@ -42,6 +42,8 @@ export interface MatchPayload {
   commonInterests: string[];
   /** Language code you both prefer, if it's the same (e.g. "en"). */
   sharedLanguage?: string;
+  /** No exact shared interest, but a related one, e.g. "gaming" for valorant + minecraft. */
+  sharedTopic?: string;
 }
 
 export interface JoinPayload {

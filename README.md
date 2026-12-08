@@ -24,8 +24,11 @@ for each conversation, so nobody knows who you are.
 
 1. **Press "Start chatting".** If you like, add a few interests first (music, games, anime...).
 2. **Agree to the rules.** The first time only: you're 18 or older, and you'll be kind.
-3. **usap finds you someone.** People who share your interests are matched first, then people who speak your
-   language and live in your part of the world. If nobody fits, you're matched with anyone who's around.
+3. **usap finds you someone.** First it looks for someone who shares one of your interests ("gaming" and "video
+   games" count as the same). After a couple of seconds, someone into something related is fine too (Valorant and
+   Minecraft are both gaming). After five seconds, or sooner if nobody similar is around at all, you meet anyone.
+   Rare interests count for more, people who speak your language come first, and you won't keep meeting the
+   same person.
 4. **Talk.** Say hi, react to messages, reply to something specific, or send an emoji.
 5. **Move on whenever you like.** Skip to a new person, or go back home. The chat ends for both of you.
 
