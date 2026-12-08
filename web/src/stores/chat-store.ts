@@ -102,6 +102,10 @@ interface ChatState {
   /** Hide a message only on your side. */
   removeForMe: (messageId: string) => void;
   report: (reason: ReportReason) => Promise<{ ok: boolean; error?: string }>;
+  /** Thumbs up/down for the chat that just ended. */
+  rateChat: (good: boolean) => void;
+  /** The ended chat has been rated. */
+  rated: boolean;
   addInterest: (interest: string) => void;
   removeInterest: (interest: string) => void;
 
@@ -269,6 +273,12 @@ export const useChatStore = create<ChatState>()(
           replyingTo: s.replyingTo === messageId ? null : s.replyingTo,
         })),
 
+      rated: false,
+      rateChat: (good) => {
+        if (get().status !== "ended" || get().rated) return;
+        set({ rated: true });
+        getSocket().emit("chat:rate", { good });
+      },
       report: (reason) =>
         new Promise((resolve) => {
           getSocket().emit("chat:report", { reason }, (res) => resolve(res.ok ? { ok: true } : { ok: false, error: res.error }));
@@ -375,6 +385,7 @@ export const useChatStore = create<ChatState>()(
       },
       _onSearching: () => set({ status: "searching" }),
       _onMatched: ({ stranger, you, commonInterests, sharedLanguage, sharedTopic }) => {
+        set({ rated: false });
         if (!get().muted) sounds.match();
         if (get().notify) void notify("You're matched", `Say hi to ${stranger.nickname}`, "usap-match");
         lastSeenSent = null;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDownIcon, GlobeIcon, LightbulbIcon } from "lucide-react";
+import { ArrowDownIcon, GlobeIcon, LightbulbIcon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EndedIllustration } from "@/components/chat/ended-illustration";
@@ -105,6 +105,37 @@ function ChatIntro() {
         )}
       </AnimatePresence>
     </motion.div>
+  );
+}
+
+/** "How was this chat?" thumbs up/down. Thumbs down a lot = matched with others like you first. */
+function RateChat() {
+  const rated = useChatStore((s) => s.rated);
+  const rateChat = useChatStore((s) => s.rateChat);
+  const thumb =
+    "grid size-10 place-items-center rounded-full border border-border text-muted-foreground transition-colors outline-none hover:border-primary/50 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring";
+  return (
+    <div className="mt-4 flex h-10 items-center gap-3 text-sm text-muted-foreground">
+      {rated ? (
+        <motion.span initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
+          Thanks, that helps us match people better.
+        </motion.span>
+      ) : (
+        <>
+          <span>How was this chat?</span>
+          <Hint label="Good chat" side="top">
+            <button type="button" aria-label="Good chat" onClick={() => rateChat(true)} className={thumb}>
+              <ThumbsUpIcon className="size-4" />
+            </button>
+          </Hint>
+          <Hint label="Not great" side="top">
+            <button type="button" aria-label="Not great" onClick={() => rateChat(false)} className={thumb}>
+              <ThumbsDownIcon className="size-4" />
+            </button>
+          </Hint>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -252,6 +283,7 @@ export function MessageList() {
                 <EndedIllustration className="max-w-sm" />
                 <h3 className="mt-4 text-lg font-medium tracking-tight">{ENDED_COPY[endReason].title}</h3>
                 <p className="mt-1 max-w-xs text-sm text-muted-foreground">{ENDED_COPY[endReason].text}</p>
+                {endReason !== "reported" && endReason !== "connection-lost" && <RateChat />}
               </motion.div>
             )}
           </AnimatePresence>

@@ -90,6 +90,8 @@ export interface ClientToServerEvents {
   "chat:presence": (payload: { away: boolean }) => void;
   /** Ask the stranger if they're still there (rate limited). */
   "chat:nudge": (ack?: Ack) => void;
+  /** After a chat ends: thumbs up (true) or down (false) for the person you just talked to. Once per chat. */
+  "chat:rate": (payload: { good: boolean }, ack?: Ack) => void;
   /** Report the current stranger: ends the chat and blocks the pair from matching again. */
   "chat:report": (payload: { reason: ReportReason }, ack?: Ack) => void;
   "chat:leave": () => void;

@@ -42,6 +42,16 @@ export const chatConfig = {
   /** At most one nudge ("still there?") per this long. */
   nudgeCooldownMs: 20_000,
   maxMessageLength: 1_000,
+  /** The same message this many times in a row (within repeatWindowMs) is refused: copy-paste spam. */
+  maxRepeats: 3,
+  repeatWindowMs: 30_000,
+  /** At most this many messages containing links per minute. */
+  maxLinksPerMinute: 3,
+  /** Reported by this many different people, or rated badly often: matched with others like them first. */
+  lowTrustReporters: 2,
+  lowTrustDownvotes: 3,
+  /** A trusted person waits this long before being matched with a low-trust one. */
+  lowTrustAfterMs: 5_000,
   maxInterests: 8,
   maxInterestLength: 24,
   /** Rate limit: at most N messages per window. */

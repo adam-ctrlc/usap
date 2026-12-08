@@ -79,9 +79,14 @@ Talking to strangers should feel fun, not risky. usap is built with that in mind
 - **Bad words are hidden.** Slurs and strong swear words are replaced with asterisks before they reach you.
 - **Links can't be clicked.** Links in chat are shown as plain text. Every link comes with a short reminder to be
   careful, and when you type one, you're reminded not to share personal details.
+- **A warning before you share personal info.** Typing a phone number, email, address or social media account shows
+  a reminder before you send it, and the other person sees a small safety note too.
+- **No spam.** Sending the same message over and over, or a flood of links, is stopped.
 - **Report and block in one step.** Report someone for spam, harassment, inappropriate messages, or seeming
   underage. The chat ends right away and you won't be matched with them again. They never find out who
   reported them.
+- **Rate your chat.** When a chat ends you can give it a thumbs up or down. People who get reported or rated badly
+  are matched with each other first, so everyone else meets them less.
 - **Nothing is kept.** Conversations aren't saved anywhere. When a chat ends, it's gone.
 
 <p align="center">

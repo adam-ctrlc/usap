@@ -60,6 +60,7 @@ export function endChat(ctx: ChatContext, user: User, reasonForPartner: EndReaso
     if (reason) socket?.emit("chat:ended", { reason });
     u.lastPartnerId = u.partnerId;
     u.lastPartnerAt = now;
+    u.lastPartnerClientId = (u === user ? partner : user)?.clientId;
     u.status = "idle";
     u.partnerId = undefined;
     u.roomId = undefined;

@@ -35,6 +35,8 @@ const WAIT_BONUS_PER_SEC = 0.1;
 const WAIT_BONUS_MAX = 2;
 /** Bigger than one fit level: a new face with a related topic beats a recent partner with an exact one. */
 const RECENT_PARTNER_PENALTY = 120;
+/** Trusted people meet other trusted people first; low-trust people meet each other first. */
+const TRUST_MISMATCH_PENALTY = 150;
 /** Max candidates looked at per index / per "anyone" scan (the longest-waiting ones), so huge queues stay cheap. */
 const SCAN_CAP = 128;
 /** The most a pairing can score beyond its fit level and shared-interest rarity. */
@@ -60,6 +62,16 @@ function rarity(common: string[]) {
 class Round {
   readonly taken = new Set<string>();
   private readonly likeMinded = new Map<string, boolean>();
+  private readonly lowTrust = new Map<string, boolean>();
+
+  private isLowTrust(u: User) {
+    let low = this.lowTrust.get(u.clientId);
+    if (low === undefined) {
+      low = state.isLowTrust(u.clientId, chatConfig.lowTrustReporters, chatConfig.lowTrustDownvotes);
+      this.lowTrust.set(u.clientId, low);
+    }
+    return low;
+  }
   /** Queued users who'd accept anyone right now (computed once per round). */
   readonly relaxed: string[] = [];
 
@@ -102,6 +114,13 @@ class Round {
 
     const f = fit(a, b);
     if (f.level < Math.max(this.need(a), this.need(b))) return null;
+    // Reported / badly rated people meet each other first. A trusted person is only paired
+    // with one after waiting a while with nobody else around (never a hard block).
+    const lowA = this.isLowTrust(a);
+    if (lowA !== this.isLowTrust(b)) {
+      const trusted = lowA ? b : a;
+      if (this.now - trusted.queuedAt < chatConfig.lowTrustAfterMs) return null;
+    }
 
     let score = f.level * LEVEL_POINTS + rarity(f.common);
     if (a.language && a.language === b.language) score += LANGUAGE_BONUS;
@@ -110,6 +129,7 @@ class Round {
     if (state.pairedRecently(a.clientId, b.clientId, this.now, chatConfig.recentPartnerWindowMs)) {
       score -= RECENT_PARTNER_PENALTY;
     }
+    if (this.isLowTrust(a) !== this.isLowTrust(b)) score -= TRUST_MISMATCH_PENALTY;
     return { score, common: f.common, topic: f.topic };
   }
 

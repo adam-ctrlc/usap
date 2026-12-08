@@ -20,6 +20,12 @@ export interface User {
   partnerId?: string;
   lastPartnerId?: string;
   lastPartnerAt?: number;
+  /** Who they last chatted with (anonymous client id), for rating that chat. */
+  lastPartnerClientId?: string;
+  /** Client id of the chat they already rated, so each chat is rated once. */
+  ratedPartnerClientId?: string;
+  /** Recent messages (normalized text + time), for spam checks. */
+  recentTexts: { text: string; at: number; link: boolean }[];
   /** Last time this user nudged their partner. */
   lastNudgeAt?: number;
   /** Timestamps of recent messages, for rate limiting. */
@@ -44,9 +50,13 @@ class ChatState {
   readonly blocks = new Map<string, Set<string>>();
   /** Recent reports, newest last (in memory, capped). Swap for a database to review them later. */
   readonly reports: Report[] = [];
+  /** clientId -> distinct clientIds who reported them. */
+  private readonly reportedBy = new Map<string, Set<string>>();
+  /** clientId -> (rater clientId -> thumbs up?). One vote per rater. */
+  private readonly ratings = new Map<string, Map<string, boolean>>();
 
   add(id: string, nickname: string, clientId = id): User {
-    const user: User = { id, clientId, nickname, animal: "cat", interests: [], topics: [], status: "idle", queuedAt: 0, recentMessages: [] };
+    const user: User = { id, clientId, nickname, animal: "cat", interests: [], topics: [], status: "idle", queuedAt: 0, recentMessages: [], recentTexts: [] };
     this.users.set(id, user);
     return user;
   }
@@ -123,6 +133,29 @@ class ChatState {
   addReport(report: { reason: ReportReason; reporter: string; reported: string }) {
     this.reports.push({ at: Date.now(), ...report });
     if (this.reports.length > 500) this.reports.shift();
+    const by = this.reportedBy.get(report.reported) ?? new Set<string>();
+    by.add(report.reporter);
+    this.reportedBy.set(report.reported, by);
+  }
+
+  rate(rated: string, rater: string, good: boolean) {
+    const votes = this.ratings.get(rated) ?? new Map<string, boolean>();
+    votes.set(rater, good);
+    this.ratings.set(rated, votes);
+  }
+
+  /**
+   * Reported by several different people, or mostly thumbs-down: they're matched with others like them
+   * first (never blocked outright; reports and votes reset when the server restarts).
+   */
+  isLowTrust(clientId: string, minReporters: number, minDownvotes: number) {
+    if ((this.reportedBy.get(clientId)?.size ?? 0) >= minReporters) return true;
+    const votes = this.ratings.get(clientId);
+    if (!votes) return false;
+    let up = 0;
+    let down = 0;
+    for (const good of votes.values()) good ? up++ : down++;
+    return down >= minDownvotes && down > up * 2;
   }
   stats(): Stats {
     let searching = 0;

@@ -29,4 +29,6 @@ export const UnsendSchema = z.object({ messageId });
 
 export const SeenSchema = z.object({ messageId });
 
+export const RateSchema = z.object({ good: z.boolean() });
+
 export const ReportSchema = z.object({ reason: z.enum(REPORT_REASONS) });
