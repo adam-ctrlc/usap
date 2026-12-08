@@ -53,6 +53,7 @@ for each conversation, so nobody knows who you are.
 | **Replies** | Answer a specific message; the original is quoted above your reply. |
 | **Translate** | A message in another language gets a "See translation" link. It's translated on your own device, so the message never leaves it (desktop Chrome and Edge). |
 | **Unsend** | Take back your message for everyone, or just hide a message on your side. |
+| **Edit** | Fix a typo after sending. The message shows "Edited" for both of you. |
 | **Icebreakers** | Not sure what to say? Get a fun question to start with. |
 | **Typing and seen** | See when the other person is writing and when they've read your message. |
 | **Still there?** | If they switch tabs or don't see your message for a while, you can nudge them. If they nudge you, one tap says "I'm here". |

@@ -1,6 +1,6 @@
 "use client";
 
-import { CopyIcon, EllipsisIcon, LanguagesIcon, ReplyIcon, Trash2Icon, Undo2Icon } from "lucide-react";
+import { CopyIcon, EllipsisIcon, LanguagesIcon, PencilIcon, ReplyIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { ReactionPicker } from "@/components/chat/reaction-picker";
 import { Hint } from "@/components/kit";
@@ -18,13 +18,14 @@ import type { UiMessage } from "@/stores/chat-store";
 const iconBtn =
   "grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted";
 
-/** Messenger-style hover actions next to a bubble: react, reply, more (unsend / remove for you / copy). */
+/** Messenger-style hover actions next to a bubble: react, reply, more (edit / unsend / remove for you / copy). */
 export function MessageActions({
   message,
   live,
   onReact,
   onReply,
   onUnsend,
+  onEdit,
   onRemove,
   canTranslate = false,
   translated = false,
@@ -37,6 +38,7 @@ export function MessageActions({
   onReact: (reaction: Reaction | null) => void;
   onReply: () => void;
   onUnsend: () => void;
+  onEdit: () => void;
   onRemove: () => void;
   /** The browser can translate on-device and this is a stranger's message. */
   canTranslate?: boolean;
@@ -84,6 +86,11 @@ export function MessageActions({
           {canTranslate && (
             <DropdownMenuItem onClick={translated ? onShowOriginal : onTranslate}>
               <LanguagesIcon /> {translated ? "Show original" : "Translate"}
+            </DropdownMenuItem>
+          )}
+          {mine && usable && (
+            <DropdownMenuItem onClick={onEdit}>
+              <PencilIcon /> Edit
             </DropdownMenuItem>
           )}
           {mine && usable && (

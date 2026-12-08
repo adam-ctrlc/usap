@@ -34,6 +34,8 @@ export interface UiMessage {
   replyTo?: string;
   /** Unsent for everyone: the text is wiped and a placeholder is shown. */
   unsent?: boolean;
+  /** The text was changed after sending. */
+  edited?: boolean;
 }
 
 interface ChatState {
@@ -74,6 +76,8 @@ interface ChatState {
   translations: Record<string, Translation>;
   /** Message the composer is replying to. */
   replyingTo: string | null;
+  /** Your message being edited in the composer. */
+  editingId: string | null;
   strangerTyping: boolean;
   /** The stranger's chat tab is in the background. */
   strangerAway: boolean;
@@ -96,6 +100,9 @@ interface ChatState {
   /** Switch back from the translation to the original text. */
   showOriginal: (messageId: string) => void;
   react: (messageId: string, reaction: Reaction | null) => void;
+  setEditingId: (id: string | null) => void;
+  /** Save a new text for one of your messages. */
+  editMessage: (messageId: string, text: string) => void;
   setReplyingTo: (messageId: string | null) => void;
   /** Unsend your own message for everyone. */
   unsend: (messageId: string) => void;
@@ -131,6 +138,7 @@ interface ChatState {
   _onNudge: () => void;
   _onReaction: (payload: { messageId: string; reaction: Reaction | null }) => void;
   _onUnsent: (payload: { messageId: string }) => void;
+  _onEdited: (payload: { messageId: string; text: string }) => void;
   _onSeen: (payload: { messageId: string }) => void;
   _onEnded: (reason: LocalEndReason) => void;
 }
@@ -181,6 +189,7 @@ export const useChatStore = create<ChatState>()(
       translatable: {},
       translations: {},
       replyingTo: null,
+      editingId: null,
       strangerTyping: false,
       strangerAway: false,
       nudgedAt: null,
@@ -250,7 +259,27 @@ export const useChatStore = create<ChatState>()(
         getSocket().emit("chat:react", { messageId, reaction });
       },
 
-      setReplyingTo: (replyingTo) => set({ replyingTo }),
+      setReplyingTo: (replyingTo) => set({ replyingTo, editingId: null }),
+      setEditingId: (editingId) => set({ editingId, replyingTo: null }),
+
+      editMessage: (messageId, raw) => {
+        const text = raw.trim();
+        const before = get().messages.find((m) => m.id === messageId);
+        set({ editingId: null });
+        if (!text || !before || before.from !== "me" || before.unsent || get().status !== "chatting") return;
+        if (text === before.text) return;
+        set((s) => ({ messages: s.messages.map((m) => (m.id === messageId ? { ...m, text, edited: true } : m)) }));
+        getSocket().emit("chat:edit", { messageId, text }, (res) => {
+          set((s) => ({
+            messages: s.messages.map((m) => {
+              if (m.id !== messageId) return m;
+              if (res.ok && res.data) return { ...m, text: res.data.text };
+              if (!res.ok) toast.error(res.error);
+              return before;
+            }),
+          }));
+        });
+      },
 
       unsend: (messageId) => {
         if (get().status !== "chatting") return;
@@ -259,6 +288,7 @@ export const useChatStore = create<ChatState>()(
         set((s) => ({
           messages: s.messages.map((m) => (m.id === messageId ? { ...m, text: "", unsent: true, reactions: {} } : m)),
           replyingTo: s.replyingTo === messageId ? null : s.replyingTo,
+          editingId: s.editingId === messageId ? null : s.editingId,
         }));
         getSocket().emit("chat:unsend", { messageId }, (res) => {
           if (res.ok) return;
@@ -298,6 +328,7 @@ export const useChatStore = create<ChatState>()(
           status: socket.connected ? "searching" : "connecting",
           messages: [],
           replyingTo: null,
+          editingId: null,
           stranger: null,
           commonInterests: [],
           sharedLanguage: null,
@@ -337,6 +368,7 @@ export const useChatStore = create<ChatState>()(
         const replyTo = get().replyingTo ?? undefined;
         set((s) => ({
           replyingTo: null,
+          editingId: null,
           nudgedAt: null,
           messages: [...s.messages, { id: tempId, from: "me", text, ts: Date.now(), receivedAt: Date.now(), status: "sending", reactions: {}, replyTo }],
         }));
@@ -402,6 +434,7 @@ export const useChatStore = create<ChatState>()(
           translatable: {},
           translations: {},
           replyingTo: null,
+          editingId: null,
           strangerTyping: false,
           strangerAway: false,
           nudgedAt: null,
@@ -433,6 +466,22 @@ export const useChatStore = create<ChatState>()(
           messages: s.messages.map((m) => (m.id === messageId ? { ...m, text: "", unsent: true, reactions: {} } : m)),
           replyingTo: s.replyingTo === messageId ? null : s.replyingTo,
         })),
+      _onEdited: ({ messageId, text }) => {
+        set((s) => {
+          const translations = { ...s.translations };
+          const translatable = { ...s.translatable };
+          delete translations[messageId];
+          delete translatable[messageId];
+          return {
+            messages: s.messages.map((m) => (m.id === messageId && m.from === "stranger" && !m.unsent ? { ...m, text, edited: true } : m)),
+            translations,
+            translatable,
+          };
+        });
+        void translatableLanguage(text).then((from) => {
+          if (from && get().messages.some((m) => m.id === messageId)) set((s) => ({ translatable: { ...s.translatable, [messageId]: from } }));
+        });
+      },
       _onSeen: ({ messageId }) => set({ seenId: messageId }),
       _onTyping: (strangerTyping) => set(strangerTyping ? { strangerTyping, strangerAway: false } : { strangerTyping }),
       _onPresence: ({ away }) => set({ strangerAway: away }),

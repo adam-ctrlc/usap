@@ -1,6 +1,6 @@
 "use client";
 
-import { HomeIcon, RefreshCwIcon, ReplyIcon, SendHorizontalIcon, ShieldAlertIcon, XIcon } from "lucide-react";
+import { CheckIcon, HomeIcon, PencilIcon, RefreshCwIcon, ReplyIcon, SendHorizontalIcon, ShieldAlertIcon, XIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -29,6 +29,9 @@ export function Composer() {
   const strangerName = useChatStore((s) => s.stranger?.nickname ?? "Stranger");
   const replyingTo = useChatStore((s) => (s.replyingTo ? s.messages.find((m) => m.id === s.replyingTo) : undefined));
   const setReplyingTo = useChatStore((s) => s.setReplyingTo);
+  const editingId = useChatStore((s) => s.editingId);
+  const setEditingId = useChatStore((s) => s.setEditingId);
+  const editMessage = useChatStore((s) => s.editMessage);
 
   const [text, setText] = useState("");
   const typingRef = useRef(false);
@@ -75,6 +78,20 @@ export function Composer() {
   }, [status]);
 
   useEffect(() => () => void (typingTimer.current && clearTimeout(typingTimer.current)), []);
+
+  // Start editing: load the message into the box. Stop editing: clear it again.
+  const [prevEditing, setPrevEditing] = useState(editingId);
+  if (editingId !== prevEditing) {
+    setPrevEditing(editingId);
+    const editing = editingId ? useChatStore.getState().messages.find((m) => m.id === editingId) : undefined;
+    setText(editing?.text ?? "");
+  }
+  useEffect(() => {
+    if (!editingId) return;
+    const el = inputRef.current;
+    el?.focus();
+    requestAnimationFrame(() => el?.setSelectionRange(el.value.length, el.value.length));
+  }, [editingId]);
 
   const replyId = replyingTo?.id;
   useEffect(() => {
@@ -124,6 +141,12 @@ export function Composer() {
 
   const submit = () => {
     if (!canSend) return;
+    if (editingId) {
+      editMessage(editingId, text);
+      stopTyping();
+      inputRef.current?.focus();
+      return;
+    }
     sendMessage(text);
     setText("");
     stopTyping();
@@ -160,6 +183,34 @@ export function Composer() {
         >
           {chatting && <StillThereNotice />}
           <AnimatePresence initial={false}>
+            {editingId && (
+              <motion.div
+                key="edit"
+                initial={{ opacity: 0, y: 8, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: "auto" }}
+                exit={{ opacity: 0, y: 8, height: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card/80 py-2 pr-2 pl-3.5">
+                  <PencilIcon className="size-4 shrink-0 text-primary" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium">Editing message</p>
+                    <p className="truncate text-xs text-muted-foreground">Press Enter to save, Esc to cancel</p>
+                  </div>
+                  <Hint label="Cancel edit" side="top">
+                    <button
+                      type="button"
+                      aria-label="Cancel edit"
+                      onClick={() => setEditingId(null)}
+                      className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <XIcon className="size-4" />
+                    </button>
+                  </Hint>
+                </div>
+              </motion.div>
+            )}
             {replyingTo && (
               <motion.div
                 key="reply"
@@ -226,9 +277,19 @@ export function Composer() {
             maxLength={1000}
             onChange={(e) => updateDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Escape" && replyingTo) {
+              if (e.key === "Escape" && (replyingTo || editingId)) {
                 e.stopPropagation();
-                setReplyingTo(null);
+                if (editingId) setEditingId(null);
+                else setReplyingTo(null);
+                return;
+              }
+              // Up arrow in an empty box: edit your last message.
+              if (e.key === "ArrowUp" && !text && !editingId) {
+                const last = useChatStore.getState().messages.findLast((m) => m.from === "me" && m.status === "sent" && !m.unsent);
+                if (last) {
+                  e.preventDefault();
+                  setEditingId(last.id);
+                }
                 return;
               }
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -240,19 +301,19 @@ export function Composer() {
             className="glass field-sizing-content block max-h-40 min-h-13 w-full resize-none rounded-[1.625rem] py-3.5 pr-24 pl-14 text-[0.95rem] shadow-lg shadow-black/5 transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-60"
           />
           <EmojiPickerButton onPick={insertEmoji} disabled={!chatting} className="absolute right-12 bottom-2" />
-          <Hint label="Send" side="top">
+          <Hint label={editingId ? "Save edit" : "Send"} side="top">
           <motion.button
             ref={sendRef}
             type="button"
             onClick={submit}
             disabled={!canSend}
-            aria-label="Send message"
+            aria-label={editingId ? "Save edit" : "Send message"}
             whileTap={{ scale: 0.88 }}
             animate={{ scale: canSend ? 1 : 0.85, opacity: canSend ? 1 : 0.45 }}
             transition={spring.snappy}
             className="absolute right-2 bottom-2 grid size-9 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground shadow-md shadow-brand/30 outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:pointer-events-none disabled:shadow-none"
           >
-            <SendHorizontalIcon data-send-icon className="size-4" />
+            {editingId ? <CheckIcon className="size-4" /> : <SendHorizontalIcon data-send-icon className="size-4" />}
           </motion.button>
           </Hint>
           </div>

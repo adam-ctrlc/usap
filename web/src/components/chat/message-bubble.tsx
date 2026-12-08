@@ -45,6 +45,8 @@ export const MessageBubble = memo(function MessageBubble({
   const react = useChatStore((s) => s.react);
   const setReplyingTo = useChatStore((s) => s.setReplyingTo);
   const unsend = useChatStore((s) => s.unsend);
+  const setEditingId = useChatStore((s) => s.setEditingId);
+  const beingEdited = useChatStore((s) => s.editingId === message.id);
   const removeForMe = useChatStore((s) => s.removeForMe);
   const translation = useChatStore((s) => s.translations[message.id]);
   const translatableFrom = useChatStore((s) => s.translatable[message.id]);
@@ -55,6 +57,7 @@ export const MessageBubble = memo(function MessageBubble({
   const onReact = (reaction: Reaction | null) => react(message.id, reaction);
   const onReply = () => setReplyingTo(message.id);
   const onUnsend = () => unsend(message.id);
+  const onEdit = () => setEditingId(message.id);
   const onJumpTo = useJumpToMessage();
   // Rows mount/unmount as you scroll (virtualized), so only animate messages that just arrived.
   const [animateIn] = useState(() => Date.now() - message.receivedAt < 1500);
@@ -103,6 +106,11 @@ export const MessageBubble = memo(function MessageBubble({
     >
       {personalInfo && <SafetyNote kind={personalInfo} mine={mine} />}
       {withLink && <SafetyNote kind="link" mine={mine} />}
+      {(message.edited || beingEdited) && !message.unsent && (
+        <span className={cn("mb-0.5 px-1 text-[11px]", beingEdited ? "text-primary" : "text-muted-foreground")}>
+          {beingEdited ? "Editing..." : "Edited"}
+        </span>
+      )}
 
       {replyLabel && (
         <div className={cn("flex max-w-[85%] flex-col sm:max-w-[72%]", mine ? "items-end" : "items-start")}>
@@ -155,6 +163,7 @@ export const MessageBubble = memo(function MessageBubble({
                   ? cn("origin-bottom-right bg-primary text-primary-foreground", !first && "rounded-tr-md", !last && "rounded-br-md")
                   : cn("origin-bottom-left border border-border/60 bg-card text-card-foreground", !first && "rounded-tl-md", !last && "rounded-bl-md"),
                 message.status === "sending" && "opacity-70",
+                beingEdited && "ring-2 ring-primary/50 ring-offset-2 ring-offset-background",
                 failed && "bg-destructive/15 text-destructive",
               )}
             >
@@ -203,6 +212,7 @@ export const MessageBubble = memo(function MessageBubble({
             onReact={onReact}
             onReply={onReply}
             onUnsend={onUnsend}
+            onEdit={onEdit}
             onRemove={onRemove}
             canTranslate={canTranslate}
             translated={showingTranslation}

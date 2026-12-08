@@ -67,6 +67,8 @@ export interface ServerToClientEvents {
   "chat:reaction": (payload: { messageId: string; reaction: Reaction | null }) => void;
   /** The stranger unsent one of their messages for everyone. */
   "chat:unsent": (payload: { messageId: string }) => void;
+  /** The stranger edited one of their messages. */
+  "chat:edited": (payload: { messageId: string; text: string }) => void;
   /** The stranger has seen your message (and everything before it). */
   "chat:seen": (payload: { messageId: string }) => void;
   /** The stranger switched away from (or back to) the chat tab. */
@@ -82,6 +84,8 @@ export interface ClientToServerEvents {
   "chat:message": (payload: { text: string; replyTo?: string }, ack?: Ack<ChatMessage>) => void;
   /** Unsend one of your own messages for everyone. */
   "chat:unsend": (payload: { messageId: string }, ack?: Ack) => void;
+  /** Change the text of one of your own messages. The ack has the text as the stranger sees it. */
+  "chat:edit": (payload: { messageId: string; text: string }, ack?: Ack<{ text: string }>) => void;
   "chat:typing": (typing: boolean) => void;
   "chat:react": (payload: { messageId: string; reaction: Reaction | null }) => void;
   /** Tell the stranger you've seen their message. */
