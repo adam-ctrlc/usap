@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { EndReason } from "../types.js";
 import type { ChatContext } from "./context.js";
+import { makeDistinct } from "./identity.js";
 import { state, type User } from "./state.js";
 
 type Identity = { nickname: string; animal: string };
@@ -34,6 +35,7 @@ export function joinChat(
 /** Put two real users in a new chat room. */
 export function startChat(ctx: ChatContext, a: User, b: User, commonInterests: string[], sharedTopic?: string) {
   const roomId = randomUUID();
+  makeDistinct(a, b);
   const language = a.language && a.language === b.language ? a.language : undefined;
   joinChat(ctx, a, roomId, b.id, { nickname: b.nickname, animal: b.animal }, commonInterests, language, sharedTopic);
   joinChat(ctx, b, roomId, a.id, { nickname: a.nickname, animal: a.animal }, commonInterests, language, sharedTopic);

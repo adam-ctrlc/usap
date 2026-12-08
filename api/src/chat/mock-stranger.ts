@@ -70,14 +70,21 @@ function replyTo(text: string): string {
 
 export class MockStranger {
   readonly id = `bot:${randomUUID()}`;
-  private readonly identity = randomIdentity();
-  readonly nickname = this.identity.nickname;
-  readonly animal = this.identity.animal;
+  readonly nickname: string;
+  readonly animal: string;
   private timers = new Set<NodeJS.Timeout>();
   private pendingReply: NodeJS.Timeout | null = null;
   private stopped = false;
 
-  constructor(private readonly hooks: MockStrangerHooks) {}
+  /** `avoid` = the person it's chatting with, so the two never look the same. */
+  constructor(
+    private readonly hooks: MockStrangerHooks,
+    avoid?: { nickname: string; animal: string },
+  ) {
+    const identity = randomIdentity(avoid);
+    this.nickname = identity.nickname;
+    this.animal = identity.animal;
+  }
 
   start() {
     this.later(between(700, 1500), () => this.say(pick(GREETINGS)));

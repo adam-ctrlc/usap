@@ -29,7 +29,7 @@ export function pairLonelyUsersWithBots(ctx: ChatContext) {
       leave: () => {
         if (user.partnerId === bot.id) endChat(ctx, user, "stranger-left", "stranger-left");
       },
-    });
+    }, user);
 
     state.dequeue(id);
     ctx.bots.set(id, bot);
