@@ -1,9 +1,10 @@
 "use client";
 
-import { AlertCircleIcon, LinkIcon, ReplyIcon, ShieldAlertIcon } from "lucide-react";
+import { AlertCircleIcon, ReplyIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { memo, useState } from "react";
 import { useJumpToMessage } from "@/components/chat/jump-context";
+import { LinkNote } from "@/components/chat/link-note";
 import { MessageActions } from "@/components/chat/message-actions";
 import { ReactionsDialog } from "@/components/chat/reactions-dialog";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
@@ -13,6 +14,7 @@ import type { Reaction } from "@/lib/socket-events";
 import { cn } from "@/lib/utils";
 import { useChatStore, type UiMessage } from "@/stores/chat-store";
 
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
 /** `first`/`last` = position inside a run of messages from the same sender (shapes the corners, shows the avatar). */
 export const MessageBubble = memo(function MessageBubble({
@@ -23,6 +25,7 @@ export const MessageBubble = memo(function MessageBubble({
   strangerName,
   strangerAnimal,
   repliedTo,
+  seen = false,
 }: {
   message: UiMessage;
   first: boolean;
@@ -32,6 +35,8 @@ export const MessageBubble = memo(function MessageBubble({
   strangerAnimal?: string;
   /** The message this one replies to (null = no longer in the list). */
   repliedTo?: UiMessage | null;
+  /** The stranger has seen this message (shown under your latest seen one). */
+  seen?: boolean;
 }) {
   // Store actions are stable references, so memo() isn't broken by fresh callbacks each render.
   const react = useChatStore((s) => s.react);
@@ -84,11 +89,7 @@ export const MessageBubble = memo(function MessageBubble({
         reactions.length > 0 && "mb-3",
       )}
     >
-      {mine && withLink && (
-        <span className="mb-1 flex items-center gap-1 px-1 text-[11px] text-muted-foreground">
-          <LinkIcon className="size-3" /> You shared a link. It won&apos;t be clickable for them.
-        </span>
-      )}
+      {withLink && <LinkNote mine={mine} />}
 
       {replyLabel && (
         <div className={cn("flex max-w-[85%] flex-col sm:max-w-[72%]", mine ? "items-end" : "items-start")}>
@@ -139,7 +140,6 @@ export const MessageBubble = memo(function MessageBubble({
                 mine
                   ? cn("origin-bottom-right bg-primary text-primary-foreground", !first && "rounded-tr-md", !last && "rounded-br-md")
                   : cn("origin-bottom-left border border-border/60 bg-card text-card-foreground", !first && "rounded-tl-md", !last && "rounded-bl-md"),
-                !mine && withLink && "border-amber-500/40",
                 message.status === "sending" && "opacity-70",
                 failed && "bg-destructive/15 text-destructive",
               )}
@@ -152,7 +152,7 @@ export const MessageBubble = memo(function MessageBubble({
                     title="Links are disabled in chat for your safety"
                     className={cn(
                       "cursor-not-allowed rounded px-0.5 underline decoration-dotted underline-offset-2",
-                      mine ? "bg-white/15" : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+                      mine ? "bg-white/15" : "bg-foreground/10",
                     )}
                   >
                     {p.text}
@@ -192,26 +192,29 @@ export const MessageBubble = memo(function MessageBubble({
             onRemove={onRemove}
           />
         )}
+        {message.status !== "sending" && (
+          <time
+            dateTime={new Date(message.ts).toISOString()}
+            className="shrink-0 px-1 text-[11px] whitespace-nowrap text-muted-foreground tabular-nums opacity-0 transition-opacity group-hover/msg:opacity-100 [@media(hover:none)]:hidden"
+          >
+            {timeFormat.format(message.ts)}
+          </time>
+        )}
       </div>
 
-      {!mine && withLink && (
-        <motion.div
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          role="note"
-          className={cn(
-            "flex max-w-[85%] items-start gap-1.5 rounded-xl bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 sm:max-w-[72%] dark:text-amber-300",
-            reactions.length > 0 ? "mt-5" : "mt-1.5",
-          )}
-        >
-          <ShieldAlertIcon className="mt-px size-3.5 shrink-0" />
-          <span>
-            Careful: don&apos;t open links from strangers. They can be scams, phishing or malware. Links here are not
-            clickable.
-          </span>
-        </motion.div>
-      )}
+      <AnimatePresence>
+        {seen && mine && !message.unsent && (
+          <motion.span
+            key="seen"
+            initial={{ opacity: 0, y: -2 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className={cn("flex items-center gap-1 px-1 text-[11px] text-muted-foreground", reactions.length > 0 ? "mt-4" : "mt-1")}
+          >
+            <StrangerAvatar animal={strangerAnimal} className="size-3.5" /> Seen
+          </motion.span>
+        )}
+      </AnimatePresence>
 
       {failed && (
         <span className="mt-1 flex items-center gap-1 px-1 text-[11px] text-destructive">

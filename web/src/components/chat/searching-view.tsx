@@ -4,9 +4,10 @@ import { HomeIcon, SearchIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { MatchPreferencesDialog } from "@/components/chat/match-preferences-dialog";
 import { NoOneIllustration } from "@/components/chat/no-one-illustration";
 import { SearchingIllustration } from "@/components/chat/searching-illustration";
-import { GradientButton } from "@/components/kit";
+import { Chip, GradientButton } from "@/components/kit";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { SkipAction } from "@/hooks/use-skip";
 import { ease } from "@/lib/motion";
@@ -21,6 +22,7 @@ export function SearchingView({ skip }: { skip: SkipAction }) {
   const connectError = useChatStore((s) => s.connectError);
   const connected = useChatStore((s) => s.connected);
   const unreachable = connectError && !connected;
+  const interests = useChatStore((s) => s.interests);
 
   const [attempt, setAttempt] = useState(0);
   const [nobody, setNobody] = useState(false);
@@ -59,7 +61,18 @@ export function SearchingView({ skip }: { skip: SkipAction }) {
               <SearchingIllustration className="max-w-xs" />
               <h2 className="mt-8 text-xl font-medium tracking-tight">Finding someone for you</h2>
               <p className="mt-2 max-w-xs text-sm text-muted-foreground">Hang tight, this only takes a moment.</p>
-              <Button variant="ghost" onClick={skip.run} className="mt-8 rounded-full px-4 text-muted-foreground">
+              {interests.length > 0 && (
+                <div className="mt-4 flex max-w-sm flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                  Looking for people into
+                  {interests.map((i) => (
+                    <Chip key={i} size="sm">
+                      #{i}
+                    </Chip>
+                  ))}
+                </div>
+              )}
+              <MatchPreferencesDialog variant="link" className="mt-3" />
+              <Button variant="ghost" onClick={skip.run} className="mt-4 rounded-full px-4 text-muted-foreground">
                 Cancel
               </Button>
             </>

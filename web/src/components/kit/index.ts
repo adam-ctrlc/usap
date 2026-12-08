@@ -15,3 +15,5 @@ export { Pill } from "./pill";
 export { SectionHeading } from "./section-heading";
 export { SplitReveal } from "./split-reveal";
 export { StatusDot } from "./status-dot";
+export { ActionInput } from "./action-input";
+export { Hint } from "./hint";

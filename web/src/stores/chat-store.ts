@@ -1,11 +1,17 @@
 import { toast } from "sonner";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { detectRegion, resolveLanguage } from "@/lib/locale";
+import { notify } from "@/lib/notify";
+import { MAX_INTERESTS, normalizeInterest } from "@/lib/saved-prefs";
 import { getSocket } from "@/lib/socket";
 import type { EndReason, MatchPayload, Reaction, ReportReason } from "@/lib/socket-events";
 import { sounds } from "@/lib/sounds";
 
 export type ChatStatus = "idle" | "connecting" | "searching" | "chatting" | "ended";
+
+/** Bump when the community rules change, so everyone sees and accepts them again. */
+export const RULES_VERSION = 1;
 export type LocalEndReason = EndReason | "connection-lost";
 
 export interface UiMessage {
@@ -29,6 +35,16 @@ interface ChatState {
   nickname: string;
   interests: string[];
   muted: boolean;
+  /** Version of the rules the user accepted (0 = never). */
+  rulesAccepted: number;
+  /** Notify when matched / messaged while the tab is in the background. */
+  notify: boolean;
+  /** "" = browser language, "any" = no preference, else a language code. */
+  language: string;
+  /** Prefer people in the same rough area (continent, from the time zone). */
+  preferNearby: boolean;
+  /** Persisted prefs have been loaded from localStorage. */
+  hydrated: boolean;
 
   // live session
   status: ChatStatus;
@@ -38,7 +54,12 @@ interface ChatState {
   /** How the stranger sees you in this chat. */
   me: MatchPayload["you"] | null;
   commonInterests: string[];
+  sharedLanguage: string | null;
   messages: UiMessage[];
+  /** Your latest message the stranger has seen. */
+  seenId: string | null;
+  /** Text to drop into the composer (e.g. an icebreaker). The composer consumes and clears it. */
+  pendingDraft: string | null;
   /** Message the composer is replying to. */
   replyingTo: string | null;
   strangerTyping: boolean;
@@ -47,6 +68,13 @@ interface ChatState {
 
   setNickname: (nickname: string) => void;
   toggleMuted: () => void;
+  acceptRules: () => void;
+  setNotify: (on: boolean) => void;
+  setLanguage: (language: string) => void;
+  setPreferNearby: (on: boolean) => void;
+  suggestDraft: (text: string) => void;
+  /** Tell the stranger you've seen their message. */
+  markSeen: (messageId: string) => void;
   react: (messageId: string, reaction: Reaction | null) => void;
   setReplyingTo: (messageId: string | null) => void;
   /** Unsend your own message for everyone. */
@@ -72,11 +100,29 @@ interface ChatState {
   _onTyping: (typing: boolean) => void;
   _onReaction: (payload: { messageId: string; reaction: Reaction | null }) => void;
   _onUnsent: (payload: { messageId: string }) => void;
+  _onSeen: (payload: { messageId: string }) => void;
   _onEnded: (reason: LocalEndReason) => void;
 }
 
-const MAX_INTERESTS = 8;
-const normalize = (s: string) => s.trim().toLowerCase().replace(/^#/, "").slice(0, 24);
+const normalize = normalizeInterest;
+
+/** Last "seen" receipt sent, so the same one isn't sent twice. */
+let lastSeenSent: string | null = null;
+
+function joinQueue(s: Pick<ChatState, "nickname" | "interests" | "language" | "preferNearby">) {
+  getSocket().emit(
+    "queue:join",
+    {
+      nickname: s.nickname || undefined,
+      interests: s.interests,
+      language: resolveLanguage(s.language),
+      region: s.preferNearby ? detectRegion() : undefined,
+    },
+    (res) => {
+      if (!res.ok) toast.error(res.error);
+    },
+  );
+}
 
 export const useChatStore = create<ChatState>()(
   persist(
@@ -84,6 +130,11 @@ export const useChatStore = create<ChatState>()(
       nickname: "",
       interests: [],
       muted: false,
+      rulesAccepted: 0,
+      notify: false,
+      language: "",
+      preferNearby: true,
+      hydrated: false,
 
       status: "idle",
       connected: false,
@@ -91,7 +142,10 @@ export const useChatStore = create<ChatState>()(
       stranger: null,
       me: null,
       commonInterests: [],
+      sharedLanguage: null,
       messages: [],
+      seenId: null,
+      pendingDraft: null,
       replyingTo: null,
       strangerTyping: false,
       endReason: null,
@@ -99,6 +153,19 @@ export const useChatStore = create<ChatState>()(
 
       setNickname: (nickname) => set({ nickname: nickname.slice(0, 20) }),
       toggleMuted: () => set({ muted: !get().muted }),
+      acceptRules: () => {
+        set({ rulesAccepted: RULES_VERSION });
+        get().startSearch();
+      },
+      setNotify: (notify) => set({ notify }),
+      setLanguage: (language) => set({ language }),
+      setPreferNearby: (preferNearby) => set({ preferNearby }),
+      suggestDraft: (pendingDraft) => set({ pendingDraft }),
+      markSeen: (messageId) => {
+        if (get().status !== "chatting" || lastSeenSent === messageId) return;
+        lastSeenSent = messageId;
+        getSocket().emit("chat:seen", { messageId });
+      },
 
       react: (messageId, reaction) => {
         if (get().status !== "chatting") return;
@@ -146,6 +213,7 @@ export const useChatStore = create<ChatState>()(
       removeInterest: (interest) => set({ interests: get().interests.filter((i) => i !== interest) }),
 
       startSearch: () => {
+        if (get().rulesAccepted < RULES_VERSION) return;
         const socket = getSocket();
         set({
           status: socket.connected ? "searching" : "connecting",
@@ -153,6 +221,9 @@ export const useChatStore = create<ChatState>()(
           replyingTo: null,
           stranger: null,
           commonInterests: [],
+          sharedLanguage: null,
+          seenId: null,
+          pendingDraft: null,
           strangerTyping: false,
           endReason: null,
           matchedAt: null,
@@ -161,8 +232,7 @@ export const useChatStore = create<ChatState>()(
           socket.connect(); // _onConnect will join the queue
           return;
         }
-        const { nickname, interests } = get();
-        socket.emit("queue:join", { nickname: nickname || undefined, interests });
+        joinQueue(get());
       },
 
       cancelSearch: () => {
@@ -189,7 +259,8 @@ export const useChatStore = create<ChatState>()(
           set((s) => ({
             messages: s.messages.map((m) => {
               if (m.id !== tempId) return m;
-              if (res.ok && res.data) return { ...m, id: res.data.id, ts: res.data.ts, status: "sent" };
+              // The server may have masked offensive words: show what the stranger actually got.
+              if (res.ok && res.data) return { ...m, id: res.data.id, text: res.data.text, ts: res.data.ts, status: "sent" };
               if (!res.ok) toast.error(res.error);
               return { ...m, status: "failed" };
             }),
@@ -203,10 +274,9 @@ export const useChatStore = create<ChatState>()(
 
       _onConnect: () => {
         set({ connected: true, connectError: false });
-        const { status, nickname, interests } = get();
-        if (status === "connecting" || status === "searching") {
+        if (get().status === "connecting" || get().status === "searching") {
           set({ status: "searching" });
-          getSocket().emit("queue:join", { nickname: nickname || undefined, interests });
+          joinQueue(get());
         }
       },
       _onDisconnect: () => {
@@ -216,14 +286,19 @@ export const useChatStore = create<ChatState>()(
         else if (status === "searching") set({ status: "connecting" });
       },
       _onSearching: () => set({ status: "searching" }),
-      _onMatched: ({ stranger, you, commonInterests }) => {
+      _onMatched: ({ stranger, you, commonInterests, sharedLanguage }) => {
         if (!get().muted) sounds.match();
+        if (get().notify) void notify("You're matched", `Say hi to ${stranger.nickname}`, "usap-match");
+        lastSeenSent = null;
         set({
           status: "chatting",
           stranger,
           me: you,
           commonInterests,
+          sharedLanguage: sharedLanguage ?? null,
           messages: [],
+          seenId: null,
+          pendingDraft: null,
           replyingTo: null,
           strangerTyping: false,
           endReason: null,
@@ -232,6 +307,7 @@ export const useChatStore = create<ChatState>()(
       },
       _onMessage: ({ id, text, ts, replyTo }) => {
         if (!get().muted) sounds.message();
+        if (get().notify) void notify(get().stranger?.nickname ?? "Stranger", text, "usap-message");
         set((s) => ({
           strangerTyping: false,
           messages: [...s.messages, { id, text, ts, replyTo, receivedAt: Date.now(), from: "stranger", status: "sent", reactions: {} }],
@@ -248,14 +324,23 @@ export const useChatStore = create<ChatState>()(
           messages: s.messages.map((m) => (m.id === messageId ? { ...m, text: "", unsent: true, reactions: {} } : m)),
           replyingTo: s.replyingTo === messageId ? null : s.replyingTo,
         })),
+      _onSeen: ({ messageId }) => set({ seenId: messageId }),
       _onTyping: (strangerTyping) => set({ strangerTyping }),
       _onEnded: (endReason) => set({ status: "ended", endReason, strangerTyping: false, replyingTo: null }),
     }),
     {
       name: "usap-prefs",
       storage: createJSONStorage(() => window.localStorage),
-      partialize: (s) => ({ nickname: s.nickname, interests: s.interests, muted: s.muted }),
-      // Rehydrated on the client in <Providers /> to avoid SSR hydration mismatches.
+      partialize: (s) => ({
+        nickname: s.nickname,
+        interests: s.interests,
+        muted: s.muted,
+        rulesAccepted: s.rulesAccepted,
+        notify: s.notify,
+        language: s.language,
+        preferNearby: s.preferNearby,
+      }),
+      // Rehydrated on the client by useChatSocket() to avoid SSR hydration mismatches.
       skipHydration: true,
     },
   ),

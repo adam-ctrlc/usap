@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { ReportDialog } from "@/components/chat/report-dialog";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
-import { StatusDot } from "@/components/kit";
+import { Hint, StatusDot } from "@/components/kit";
 import type { SkipAction } from "@/hooks/use-skip";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/stores/chat-store";
@@ -41,6 +41,7 @@ export function ChatTopBar({ skip }: { skip: SkipAction }) {
 
       {!ended && <ReportDialog />}
 
+      <Hint label={skip.label === "Sure?" ? "Click again to leave this chat" : "Shortcut: Esc"}>
       <motion.button
         type="button"
         layout
@@ -68,6 +69,7 @@ export function ChatTopBar({ skip }: { skip: SkipAction }) {
           </motion.span>
         </AnimatePresence>
       </motion.button>
+      </Hint>
     </div>
   );
 }

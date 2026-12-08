@@ -4,6 +4,7 @@ import { LoaderCircleIcon, SmileIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { preconnect } from "react-dom";
+import { Hint } from "@/components/kit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +32,7 @@ export function EmojiPickerButton({ onPick, disabled, className }: { onPick: (em
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
+      <Hint label="Emoji" side="top">
       <PopoverTrigger
         disabled={disabled}
         aria-label="Add emoji"
@@ -44,6 +46,7 @@ export function EmojiPickerButton({ onPick, disabled, className }: { onPick: (em
       >
         <SmileIcon className="size-5" />
       </PopoverTrigger>
+      </Hint>
       <PopoverContent side="top" align="end" sideOffset={12} className="w-[21rem] gap-0 overflow-hidden rounded-2xl p-0">
         <EmojiPickerPanel onPick={onPick} />
       </PopoverContent>

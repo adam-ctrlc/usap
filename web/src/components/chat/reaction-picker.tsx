@@ -3,6 +3,7 @@
 import { SmilePlusIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
+import { Hint } from "@/components/kit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { REACTION_KEYS, REACTION_META, ReactionIcon } from "@/lib/reactions";
 import type { Reaction } from "@/lib/socket-events";
@@ -14,12 +15,14 @@ export function ReactionPicker({ current, onPick }: { current?: Reaction; onPick
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        aria-label="React to message"
-        className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted"
-      >
-        <SmilePlusIcon className="size-4" />
-      </PopoverTrigger>
+      <Hint label="React" side="top">
+        <PopoverTrigger
+          aria-label="React to message"
+          className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-muted"
+        >
+          <SmilePlusIcon className="size-4" />
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent side="top" sideOffset={6} className="w-auto flex-row gap-0.5 rounded-full p-1">
         {REACTION_KEYS.map((key, i) => (
           <motion.button

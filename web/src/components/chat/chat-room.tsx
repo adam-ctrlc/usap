@@ -4,22 +4,28 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef } from "react";
 import { ChatTopBar } from "@/components/chat/chat-top-bar";
 import { Composer } from "@/components/chat/composer";
+import { MatchPreferencesDialog } from "@/components/chat/match-preferences-dialog";
+import { RulesView } from "@/components/chat/rules-view";
 import { MessageList } from "@/components/chat/message-list";
 import { SearchingView } from "@/components/chat/searching-view";
 import { PageShell } from "@/components/kit";
 import { SiteHeader } from "@/components/site-header";
+import { NotificationToggle } from "@/components/notification-toggle";
 import { SoundToggle } from "@/components/sound-toggle";
 import { useChatSocket } from "@/hooks/use-chat-socket";
+import { useSeenReceipts } from "@/hooks/use-seen-receipts";
 import { useSkip } from "@/hooks/use-skip";
 import { useUnreadTitle } from "@/hooks/use-unread-title";
 import { prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { ease } from "@/lib/motion";
-import { useChatStore } from "@/stores/chat-store";
+import { RULES_VERSION, useChatStore } from "@/stores/chat-store";
 
 export function ChatRoom() {
   useChatSocket();
   useUnreadTitle();
+  useSeenReceipts();
   const skip = useSkip();
+  const needsRules = useChatStore((s) => s.hydrated && s.rulesAccepted < RULES_VERSION);
 
   const status = useChatStore((s) => s.status);
   const matchedAt = useChatStore((s) => s.matchedAt);
@@ -49,6 +55,8 @@ export function ChatRoom() {
   return (
     <PageShell className="h-dvh min-h-0 overflow-hidden">
       <SiteHeader>
+        {!needsRules && <MatchPreferencesDialog />}
+        <NotificationToggle />
         <SoundToggle />
       </SiteHeader>
 
@@ -68,6 +76,10 @@ export function ChatRoom() {
                 <MessageList />
               </div>
               <Composer />
+            </motion.div>
+          ) : needsRules ? (
+            <motion.div key="rules" className="relative flex-1">
+              <RulesView />
             </motion.div>
           ) : (
             <motion.div key="search" className="relative flex-1" exit={{ opacity: 0, transition: { duration: 0.12 } }}>

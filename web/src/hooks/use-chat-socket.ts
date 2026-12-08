@@ -18,13 +18,17 @@ export function useChatSocket({ autoStart = true }: { autoStart?: boolean } = {}
     socket.on("chat:typing", s._onTyping);
     socket.on("chat:reaction", s._onReaction);
     socket.on("chat:unsent", s._onUnsent);
+    socket.on("chat:seen", s._onSeen);
     socket.on("chat:ended", ({ reason }) => s._onEnded(reason));
     socket.on("connect_error", () => useChatStore.setState({ connectError: true }));
 
-    // Make sure persisted nickname/interests are loaded before joining the queue.
+    // Make sure persisted prefs are loaded before joining the queue.
+    // startSearch() does nothing until the community rules are accepted (the rules screen shows instead).
     let cancelled = false;
     void Promise.resolve(useChatStore.persist.rehydrate()).then(() => {
-      if (!cancelled && autoStart) useChatStore.getState().startSearch();
+      if (cancelled) return;
+      useChatStore.setState({ hydrated: true });
+      if (autoStart) useChatStore.getState().startSearch();
     });
 
     return () => {

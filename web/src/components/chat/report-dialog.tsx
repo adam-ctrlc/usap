@@ -3,6 +3,7 @@
 import { FlagIcon, LoaderCircleIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Hint } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -46,13 +47,14 @@ export function ReportDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        aria-label="Report stranger"
-        title="Report"
-        className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring"
-      >
-        <FlagIcon className="size-4" />
-      </DialogTrigger>
+      <Hint label="Report">
+        <DialogTrigger
+          aria-label="Report stranger"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring"
+        >
+          <FlagIcon className="size-4" />
+        </DialogTrigger>
+      </Hint>
       <DialogContent className="gap-5 rounded-2xl p-5 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">

@@ -3,6 +3,7 @@
 import { CopyIcon, EllipsisIcon, ReplyIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { ReactionPicker } from "@/components/chat/reaction-picker";
+import { Hint } from "@/components/kit";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,14 +48,18 @@ export function MessageActions({
     >
       {usable && <ReactionPicker current={message.reactions.me} onPick={onReact} />}
       {usable && (
-        <button type="button" aria-label="Reply" title="Reply" onClick={onReply} className={iconBtn}>
-          <ReplyIcon className="size-4" />
-        </button>
+        <Hint label="Reply" side="top">
+          <button type="button" aria-label="Reply" onClick={onReply} className={iconBtn}>
+            <ReplyIcon className="size-4" />
+          </button>
+        </Hint>
       )}
       <DropdownMenu>
-        <DropdownMenuTrigger aria-label="More" title="More" className={iconBtn}>
-          <EllipsisIcon className="size-4" />
-        </DropdownMenuTrigger>
+        <Hint label="More" side="top">
+          <DropdownMenuTrigger aria-label="More" className={iconBtn}>
+            <EllipsisIcon className="size-4" />
+          </DropdownMenuTrigger>
+        </Hint>
         <DropdownMenuContent side="top" align={mine ? "end" : "start"} className="min-w-48 rounded-xl">
           {!message.unsent && (
             <DropdownMenuItem

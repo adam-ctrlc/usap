@@ -1,14 +1,17 @@
 "use client";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { ArrowDownIcon, GlobeIcon, LightbulbIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EndedIllustration } from "@/components/chat/ended-illustration";
 import { JumpToMessageContext } from "@/components/chat/jump-context";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
 import { TypingIndicator } from "@/components/chat/typing-indicator";
-import { Chip } from "@/components/kit";
+import { Chip, Hint } from "@/components/kit";
+import { randomIcebreaker } from "@/lib/icebreakers";
+import { languageLabel } from "@/lib/locale";
 import { spring } from "@/lib/motion";
 import { useChatStore, type LocalEndReason } from "@/stores/chat-store";
 
@@ -28,6 +31,16 @@ function ChatIntro() {
   const stranger = useChatStore((s) => s.stranger);
   const me = useChatStore((s) => s.me);
   const common = useChatStore((s) => s.commonInterests);
+  const sharedLanguage = useChatStore((s) => s.sharedLanguage);
+  const chatting = useChatStore((s) => s.status === "chatting");
+  const saidSomething = useChatStore((s) => s.messages.some((m) => m.from === "me"));
+  const suggestDraft = useChatStore((s) => s.suggestDraft);
+  const lastIcebreaker = useRef<string | undefined>(undefined);
+  const icebreaker = () => {
+    const q = randomIcebreaker(lastIcebreaker.current);
+    lastIcebreaker.current = q;
+    suggestDraft(q);
+  };
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -62,6 +75,26 @@ function ChatIntro() {
           ))}
         </div>
       )}
+      {sharedLanguage && (
+        <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+          <GlobeIcon className="size-3" /> You both speak {languageLabel(sharedLanguage)}
+        </p>
+      )}
+      <AnimatePresence>
+        {chatting && !saidSomething && (
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ delay: 0.4 }}
+            className="mt-3"
+          >
+            <Chip variant="outline" onClick={icebreaker} className="px-3 py-1">
+              <LightbulbIcon className="size-3.5" /> Need an icebreaker?
+            </Chip>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
@@ -76,12 +109,16 @@ export function MessageList() {
   const stranger = useChatStore((s) => s.stranger);
   const status = useChatStore((s) => s.status);
   const endReason = useChatStore((s) => s.endReason);
+  const seenId = useChatStore((s) => s.seenId);
   const byId = new Map(messages.map((m) => [m.id, m]));
   const strangerName = stranger?.nickname ?? "Stranger";
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
+  // Scrolled up: show a "new messages" button. readUpTo = message count when you were last at the bottom.
+  const [away, setAway] = useState(false);
+  const [readUpTo, setReadUpTo] = useState(0);
   const messagesRef = useRef(messages);
   useLayoutEffect(() => {
     messagesRef.current = messages;
@@ -105,8 +142,25 @@ export function MessageList() {
   // Track whether the reader is at the bottom; only then do new messages pull the view down.
   const onScroll = () => {
     const el = scrollRef.current;
-    if (el) atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_THRESHOLD;
+    if (!el) return;
+    const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_THRESHOLD;
+    atBottom.current = bottom;
+    if (bottom === away) setAway(!bottom);
+    if (bottom || !away) setReadUpTo(messagesRef.current.length);
   };
+
+  const jumpToLatest = () => {
+    atBottom.current = true;
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  };
+  const unread = away ? messages.slice(Math.min(readUpTo, messages.length)).filter((m) => m.from === "stranger").length : 0;
+
+  // "Seen" goes under your latest message they've seen, until they reply.
+  let seenShown: string | null = null;
+  if (seenId) {
+    const idx = messages.findIndex((m) => m.id === seenId);
+    if (idx !== -1 && !messages.slice(idx + 1).some((m) => m.from === "stranger")) seenShown = seenId;
+  }
 
   // Your own new message always scrolls to the bottom.
   const last = messages.at(-1);
@@ -142,6 +196,7 @@ export function MessageList() {
 
   return (
     <JumpToMessageContext value={jumpTo}>
+      <div className="relative h-full">
       <div ref={scrollRef} onScroll={onScroll} className="scrollbar-thin h-full overflow-y-auto px-1 pb-6">
         <div ref={contentRef}>
           <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
@@ -165,6 +220,7 @@ export function MessageList() {
                       strangerName={strangerName}
                       strangerAnimal={stranger?.animal}
                       repliedTo={m.replyTo ? (byId.get(m.replyTo) ?? null) : undefined}
+                      seen={m.id === seenShown}
                     />
                   ) : (
                     <ChatIntro />
@@ -191,6 +247,33 @@ export function MessageList() {
             )}
           </AnimatePresence>
         </div>
+      </div>
+
+      <AnimatePresence>
+        {away && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+            <Hint label="Jump to latest" side="top">
+            <motion.button
+              type="button"
+              onClick={jumpToLatest}
+              initial={{ opacity: 0, y: 8, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.9 }}
+              transition={spring.snappy}
+              aria-label={unread > 0 ? `${unread} new message${unread === 1 ? "" : "s"}, jump to latest` : "Jump to latest message"}
+              className={
+                unread > 0
+                  ? "pointer-events-auto flex h-9 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-lg shadow-brand/30"
+                  : "glass pointer-events-auto grid size-9 place-items-center rounded-full shadow-lg shadow-black/10"
+              }
+            >
+              <ArrowDownIcon className="size-4" />
+              {unread > 0 && `${unread} new message${unread === 1 ? "" : "s"}`}
+            </motion.button>
+            </Hint>
+          </div>
+        )}
+      </AnimatePresence>
       </div>
     </JumpToMessageContext>
   );

@@ -3,11 +3,11 @@
 import { HomeIcon, RefreshCwIcon, ReplyIcon, SendHorizontalIcon, ShieldAlertIcon, XIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EmojiPickerButton } from "@/components/chat/emoji-picker-button";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { GradientButton } from "@/components/kit";
+import { GradientButton, Hint } from "@/components/kit";
 import { buttonVariants } from "@/components/ui/button";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { hasLink } from "@/lib/links";
@@ -86,6 +86,26 @@ export function Composer() {
     typingTimer.current = setTimeout(stopTyping, TYPING_IDLE_MS);
   };
 
+  // Suggested text (icebreakers) replaces the draft. A ref keeps the subscription on the latest updateDraft.
+  const updateDraftRef = useRef(updateDraft);
+  useLayoutEffect(() => {
+    updateDraftRef.current = updateDraft;
+  });
+  useEffect(
+    () =>
+      useChatStore.subscribe((s) => {
+        if (!s.pendingDraft) return;
+        updateDraftRef.current(s.pendingDraft);
+        useChatStore.setState({ pendingDraft: null });
+        requestAnimationFrame(() => {
+          const el = inputRef.current;
+          el?.focus();
+          el?.setSelectionRange(el.value.length, el.value.length);
+        });
+      }),
+    [],
+  );
+
   const insertEmoji = (emoji: string) => {
     const el = inputRef.current;
     const start = el?.selectionStart ?? text.length;
@@ -149,6 +169,7 @@ export function Composer() {
                     </p>
                     <p className="truncate text-xs text-muted-foreground">{replyingTo.text}</p>
                   </div>
+                  <Hint label="Cancel reply" side="top">
                   <button
                     type="button"
                     aria-label="Cancel reply"
@@ -157,6 +178,7 @@ export function Composer() {
                   >
                     <XIcon className="size-4" />
                   </button>
+                  </Hint>
                 </div>
               </motion.div>
             )}
@@ -213,6 +235,7 @@ export function Composer() {
             className="glass field-sizing-content block max-h-40 min-h-13 w-full resize-none rounded-[1.625rem] py-3.5 pr-24 pl-14 text-[0.95rem] shadow-lg shadow-black/5 transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-60"
           />
           <EmojiPickerButton onPick={insertEmoji} disabled={!chatting} className="absolute right-12 bottom-2" />
+          <Hint label="Send" side="top">
           <motion.button
             ref={sendRef}
             type="button"
@@ -226,6 +249,7 @@ export function Composer() {
           >
             <SendHorizontalIcon data-send-icon className="size-4" />
           </motion.button>
+          </Hint>
           </div>
         </motion.div>
       )}

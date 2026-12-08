@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { GradientButton, GradientText, PageShell, SplitReveal } from "@/components/kit";
+import { InterestsBox } from "@/components/landing/interests-box";
 import { SiteHeader } from "@/components/site-header";
 import { ease, fadeUp, stagger } from "@/lib/motion";
 
@@ -54,7 +55,11 @@ export function Landing() {
             </GradientButton>
           </motion.div>
 
-          <motion.p variants={fadeUp} className="mt-5 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <motion.div variants={fadeUp} className="mt-4 flex w-full justify-center">
+            <InterestsBox />
+          </motion.div>
+
+          <motion.p variants={fadeUp} className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheckIcon className="size-3.5" /> Be kind. Never share personal info with strangers.
           </motion.p>
         </motion.div>
