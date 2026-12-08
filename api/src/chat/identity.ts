@@ -20,10 +20,18 @@ export function randomIdentity(avoid?: { nickname: string; animal: string }): { 
   return { nickname: `${adjective} ${title(animal)}`, animal };
 }
 
-/** Give `b` a new identity if it looks like `a`'s (same animal or same name), so a chat never shows "X chatting with X". */
+/**
+ * Make sure two people in a chat never look the same. A generated name ("Brave Fish") is rerolled
+ * whole; a name someone chose themselves is kept and only their animal changes.
+ */
 export function makeDistinct(a: { nickname: string; animal: string }, b: { nickname: string; animal: string }) {
   if (a.animal !== b.animal && a.nickname !== b.nickname) return;
-  const next = randomIdentity(a);
-  b.animal = next.animal;
-  b.nickname = next.nickname;
+  const generated = b.nickname.endsWith(" " + title(b.animal));
+  if (generated) {
+    const next = randomIdentity(a);
+    b.animal = next.animal;
+    b.nickname = next.nickname;
+  } else if (a.animal === b.animal) {
+    b.animal = pick(ANIMALS.filter((x) => x !== a.animal));
+  }
 }
