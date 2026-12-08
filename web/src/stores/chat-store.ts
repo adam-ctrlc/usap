@@ -7,6 +7,12 @@ import { MAX_INTERESTS, normalizeInterest } from "@/lib/saved-prefs";
 import { getSocket } from "@/lib/socket";
 import type { EndReason, MatchPayload, Reaction, ReportReason } from "@/lib/socket-events";
 import { sounds } from "@/lib/sounds";
+import { languageLabel } from "@/lib/locale";
+import { myLanguage, translatableLanguage, translateText } from "@/lib/translate";
+
+export type Translation =
+  | { status: "loading"; progress?: number }
+  | { status: "done"; text: string; from: string; showing: boolean };
 
 export type ChatStatus = "idle" | "connecting" | "searching" | "chatting" | "ended";
 
@@ -60,6 +66,10 @@ interface ChatState {
   seenId: string | null;
   /** Text to drop into the composer (e.g. an icebreaker). The composer consumes and clears it. */
   pendingDraft: string | null;
+  /** Stranger messages in another language that can be translated: message id -> language code. */
+  translatable: Record<string, string>;
+  /** On-device translations: message id -> state. */
+  translations: Record<string, Translation>;
   /** Message the composer is replying to. */
   replyingTo: string | null;
   strangerTyping: boolean;
@@ -75,6 +85,10 @@ interface ChatState {
   suggestDraft: (text: string) => void;
   /** Tell the stranger you've seen their message. */
   markSeen: (messageId: string) => void;
+  /** Translate a stranger's message on this device, or show the translation again. */
+  translateMessage: (messageId: string) => Promise<void>;
+  /** Switch back from the translation to the original text. */
+  showOriginal: (messageId: string) => void;
   react: (messageId: string, reaction: Reaction | null) => void;
   setReplyingTo: (messageId: string | null) => void;
   /** Unsend your own message for everyone. */
@@ -146,6 +160,8 @@ export const useChatStore = create<ChatState>()(
       messages: [],
       seenId: null,
       pendingDraft: null,
+      translatable: {},
+      translations: {},
       replyingTo: null,
       strangerTyping: false,
       endReason: null,
@@ -161,6 +177,43 @@ export const useChatStore = create<ChatState>()(
       setLanguage: (language) => set({ language }),
       setPreferNearby: (preferNearby) => set({ preferNearby }),
       suggestDraft: (pendingDraft) => set({ pendingDraft }),
+      translateMessage: async (messageId) => {
+        const message = get().messages.find((m) => m.id === messageId);
+        const current = get().translations[messageId];
+        if (!message || message.from !== "stranger" || current?.status === "loading") return;
+        const setT = (t: Translation | undefined) =>
+          set((s) => {
+            const translations = { ...s.translations };
+            if (t) translations[messageId] = t;
+            else delete translations[messageId];
+            return { translations };
+          });
+        if (current?.status === "done") {
+          setT({ ...current, showing: true });
+          return;
+        }
+
+        setT({ status: "loading" });
+        const res = await translateText(message.text, get().translatable[messageId], (progress) =>
+          setT({ status: "loading", progress }),
+        );
+        if (!get().messages.some((m) => m.id === messageId)) return; // a new chat started meanwhile
+        if (res.ok) {
+          setT({ status: "done", text: res.text, from: res.from, showing: true });
+          return;
+        }
+        setT(undefined);
+        if (res.reason === "same-language") toast.info(`This message is already in ${languageLabel(myLanguage())}.`);
+        else if (res.reason === "unknown-language") toast.error("Couldn't tell which language this is.");
+        else if (res.reason === "unsupported") toast.error("Your browser can't translate this language.");
+        else toast.error("Couldn't translate this message.");
+      },
+      showOriginal: (messageId) =>
+        set((s) => {
+          const t = s.translations[messageId];
+          if (t?.status !== "done") return {};
+          return { translations: { ...s.translations, [messageId]: { ...t, showing: false } } };
+        }),
       markSeen: (messageId) => {
         if (get().status !== "chatting" || lastSeenSent === messageId) return;
         lastSeenSent = messageId;
@@ -224,6 +277,8 @@ export const useChatStore = create<ChatState>()(
           sharedLanguage: null,
           seenId: null,
           pendingDraft: null,
+          translatable: {},
+          translations: {},
           strangerTyping: false,
           endReason: null,
           matchedAt: null,
@@ -299,6 +354,8 @@ export const useChatStore = create<ChatState>()(
           messages: [],
           seenId: null,
           pendingDraft: null,
+          translatable: {},
+          translations: {},
           replyingTo: null,
           strangerTyping: false,
           endReason: null,
@@ -312,6 +369,10 @@ export const useChatStore = create<ChatState>()(
           strangerTyping: false,
           messages: [...s.messages, { id, text, ts, replyTo, receivedAt: Date.now(), from: "stranger", status: "sent", reactions: {} }],
         }));
+        // In another language? Offer "See translation" (checked on this device, in the background).
+        void translatableLanguage(text).then((from) => {
+          if (from && get().messages.some((m) => m.id === id)) set((s) => ({ translatable: { ...s.translatable, [id]: from } }));
+        });
       },
       _onReaction: ({ messageId, reaction }) =>
         set((s) => ({

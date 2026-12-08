@@ -1,6 +1,6 @@
 "use client";
 
-import { CopyIcon, EllipsisIcon, ReplyIcon, Trash2Icon, Undo2Icon } from "lucide-react";
+import { CopyIcon, EllipsisIcon, LanguagesIcon, ReplyIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { ReactionPicker } from "@/components/chat/reaction-picker";
 import { Hint } from "@/components/kit";
@@ -26,6 +26,10 @@ export function MessageActions({
   onReply,
   onUnsend,
   onRemove,
+  canTranslate = false,
+  translated = false,
+  onTranslate,
+  onShowOriginal,
 }: {
   message: UiMessage;
   /** Chat still running: react/reply/unsend allowed. */
@@ -34,6 +38,12 @@ export function MessageActions({
   onReply: () => void;
   onUnsend: () => void;
   onRemove: () => void;
+  /** The browser can translate on-device and this is a stranger's message. */
+  canTranslate?: boolean;
+  /** The translation is currently shown. */
+  translated?: boolean;
+  onTranslate?: () => void;
+  onShowOriginal?: () => void;
 }) {
   const mine = message.from === "me";
   const sent = message.status === "sent";
@@ -69,6 +79,11 @@ export function MessageActions({
               }}
             >
               <CopyIcon /> Copy text
+            </DropdownMenuItem>
+          )}
+          {canTranslate && (
+            <DropdownMenuItem onClick={translated ? onShowOriginal : onTranslate}>
+              <LanguagesIcon /> {translated ? "Show original" : "Translate"}
             </DropdownMenuItem>
           )}
           {mine && usable && (

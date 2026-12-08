@@ -48,6 +48,7 @@ for each conversation, so nobody knows who you are.
 | **Emoji** | Pick from every emoji, with search. |
 | **Reactions** | Like, love, haha, wow, sad or angry on any message. Tap the reaction to see who reacted. |
 | **Replies** | Answer a specific message; the original is quoted above your reply. |
+| **Translate** | A message in another language gets a "See translation" link. It's translated on your own device, so the message never leaves it (desktop Chrome and Edge). |
 | **Unsend** | Take back your message for everyone, or just hide a message on your side. |
 | **Icebreakers** | Not sure what to say? Get a fun question to start with. |
 | **Typing and seen** | See when the other person is writing and when they've read your message. |

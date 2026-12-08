@@ -5,10 +5,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { memo, useState } from "react";
 import { useJumpToMessage } from "@/components/chat/jump-context";
 import { LinkNote } from "@/components/chat/link-note";
+import { TranslationNote } from "@/components/chat/translation-note";
 import { MessageActions } from "@/components/chat/message-actions";
 import { ReactionsDialog } from "@/components/chat/reactions-dialog";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
-import { splitLinks } from "@/lib/links";
+import { hasLink, splitLinks } from "@/lib/links";
+import { myLanguage, translationSupported } from "@/lib/translate";
 import { spring } from "@/lib/motion";
 import type { Reaction } from "@/lib/socket-events";
 import { cn } from "@/lib/utils";
@@ -43,6 +45,12 @@ export const MessageBubble = memo(function MessageBubble({
   const setReplyingTo = useChatStore((s) => s.setReplyingTo);
   const unsend = useChatStore((s) => s.unsend);
   const removeForMe = useChatStore((s) => s.removeForMe);
+  const translation = useChatStore((s) => s.translations[message.id]);
+  const translatableFrom = useChatStore((s) => s.translatable[message.id]);
+  const translateMessage = useChatStore((s) => s.translateMessage);
+  const showOriginal = useChatStore((s) => s.showOriginal);
+  const onTranslate = () => void translateMessage(message.id);
+  const onShowOriginal = () => showOriginal(message.id);
   const onReact = (reaction: Reaction | null) => react(message.id, reaction);
   const onReply = () => setReplyingTo(message.id);
   const onUnsend = () => unsend(message.id);
@@ -54,8 +62,10 @@ export const MessageBubble = memo(function MessageBubble({
   const onRemove = () => setLeaving(true);
   const mine = message.from === "me";
   const failed = message.status === "failed";
-  const parts = splitLinks(message.text);
-  const withLink = !message.unsent && parts.some((p) => p.link);
+  const showingTranslation = translation?.status === "done" && translation.showing && !message.unsent;
+  const parts = splitLinks(showingTranslation ? translation.text : message.text);
+  const withLink = !message.unsent && hasLink(message.text);
+  const canTranslate = !mine && !message.unsent && translationSupported();
   const reactions = [message.reactions.stranger, message.reactions.me].filter(Boolean) as Reaction[];
   const uniqueReactions = [...new Set(reactions)];
   const canReact = live && message.status === "sent" && !message.unsent;
@@ -133,6 +143,7 @@ export const MessageBubble = memo(function MessageBubble({
             <motion.div
               key="bubble"
               exit={{ opacity: 0, scale: 0.4, filter: "blur(8px)", y: -6, transition: { duration: 0.28, ease: "easeIn" } }}
+              lang={showingTranslation ? myLanguage() : undefined}
               onDoubleClick={() => canReact && onReact(message.reactions.me === "love" ? null : "love")}
               className={cn(
                 "relative px-4 py-2 text-[0.95rem] leading-relaxed break-words whitespace-pre-wrap",
@@ -190,6 +201,10 @@ export const MessageBubble = memo(function MessageBubble({
             onReply={onReply}
             onUnsend={onUnsend}
             onRemove={onRemove}
+            canTranslate={canTranslate}
+            translated={showingTranslation}
+            onTranslate={onTranslate}
+            onShowOriginal={onShowOriginal}
           />
         )}
         {message.status !== "sending" && (
@@ -201,6 +216,16 @@ export const MessageBubble = memo(function MessageBubble({
           </time>
         )}
       </div>
+
+      {canTranslate && (translatableFrom || translation) && (
+        <TranslationNote
+          translation={translation}
+          from={translatableFrom}
+          onTranslate={onTranslate}
+          onShowOriginal={onShowOriginal}
+          className={reactions.length > 0 ? "mt-4" : "mt-1"}
+        />
+      )}
 
       <AnimatePresence>
         {seen && mine && !message.unsent && (
