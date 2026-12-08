@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { InstallButton } from "@/components/install-button";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ease } from "@/lib/motion";
@@ -15,7 +16,8 @@ export function SiteHeader({ className, children }: { className?: string; childr
       className={cn("mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6", className)}
     >
       <Logo />
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2">
+        <InstallButton />
         {children}
         <ThemeToggle />
       </div>
