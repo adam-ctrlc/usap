@@ -26,6 +26,8 @@ export interface User {
   ratedPartnerClientId?: string;
   /** Recent messages (normalized text + time), for spam checks. */
   recentTexts: { text: string; at: number; link: boolean }[];
+  /** Last time this user invited their partner to a game. */
+  lastGameInviteAt?: number;
   /** Last time this user nudged their partner. */
   lastNudgeAt?: number;
   /** Timestamps of recent messages, for rate limiting. */

@@ -5,6 +5,7 @@ import type { ChatContext, ChatSocket, IO } from "./context.js";
 import { registerHandlers } from "./handlers/index.js";
 import { randomIdentity } from "./identity.js";
 import { runMatchmaker } from "./matching.js";
+import { Games } from "./games/games.js";
 import { RoomMessages } from "./rooms.js";
 import { ClientIdSchema } from "./schemas.js";
 import { state } from "./state.js";
@@ -24,6 +25,7 @@ export function createSocketServer(httpServer: HttpServer): IO {
     socketOf: (id) => io.sockets.sockets.get(id) as ChatSocket | undefined,
     rooms: new RoomMessages(),
     bots: new Map(),
+    games: new Games(),
   };
 
   // Joins trigger matching immediately; the timer handles people whose interest timeout just ran out.

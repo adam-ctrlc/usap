@@ -1,6 +1,7 @@
 import { registerLifecycleHandlers } from "./lifecycle.js";
 import { registerMessageActionHandlers } from "./message-actions.js";
 import { registerMessageHandlers } from "./messages.js";
+import { registerGameHandlers } from "./games.js";
 import { registerModerationHandlers } from "./moderation.js";
 import { registerPresenceHandlers } from "./presence.js";
 import { registerQueueHandlers } from "./queue.js";
@@ -13,6 +14,7 @@ const modules: RegisterHandlers[] = [
   registerMessageActionHandlers,
   registerModerationHandlers,
   registerPresenceHandlers,
+  registerGameHandlers,
   registerLifecycleHandlers,
 ];
 

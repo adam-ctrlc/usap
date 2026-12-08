@@ -46,7 +46,10 @@ export function endChat(ctx: ChatContext, user: User, reasonForPartner: EndReaso
   ctx.bots.get(user.id)?.stop();
   ctx.bots.delete(user.id);
   const roomId = user.roomId;
-  if (roomId) ctx.rooms.clear(roomId);
+  if (roomId) {
+    ctx.rooms.clear(roomId);
+    ctx.games.clear(roomId);
+  }
   const partner = user.partnerId ? state.users.get(user.partnerId) : undefined;
   const now = Date.now();
 
