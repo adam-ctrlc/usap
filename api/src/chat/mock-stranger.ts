@@ -51,8 +51,16 @@ const SKETCHY_LINKS = [
   "here https://totally-legit-prizes.ru/win",
 ];
 
+/** Lets you test translation locally: say "hola", "bonjour" or "konnichiwa" (or name the language). */
+const FOREIGN: [RegExp, string[]][] = [
+  [/\b(hola|spanish|espa[nñ]ol)\b/, ["¡Hola! ¿Cómo estás? Yo estoy aprendiendo a cocinar esta semana.", "Me encanta la música, sobre todo cuando viajo en tren."]],
+  [/\b(bonjour|french|fran[cç]ais)\b/, ["Bonjour ! Je viens de rentrer d'une longue promenade au parc.", "J'adore les films anciens, surtout le dimanche soir."]],
+  [/\b(konnichiwa|japanese)\b/, ["こんにちは！今日はとても良い天気ですね。", "最近、新しいアニメを見始めました。"]],
+];
+
 function replyTo(text: string): string {
   const t = text.toLowerCase();
+  for (const [pattern, lines] of FOREIGN) if (pattern.test(t)) return pick(lines);
   // Lets you test the link warning locally: ask the mock stranger for a "link".
   if (/\b(link|url|website|site)\b/.test(t)) return pick(SKETCHY_LINKS);
   if (/^(hi+|hello|hey+|yo|sup|hola)\b/.test(t)) return pick(GREETING_REPLIES);
