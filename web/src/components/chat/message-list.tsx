@@ -15,7 +15,7 @@ import { languageLabel } from "@/lib/locale";
 import { spring } from "@/lib/motion";
 import { useChatStore, type LocalEndReason } from "@/stores/chat-store";
 
-const ENDED_COPY: Record<LocalEndReason, { title: string; text: string }> = {
+export const ENDED_COPY: Record<LocalEndReason, { title: string; text: string }> = {
   "you-left": { title: "You left the chat", text: "Ready for another conversation?" },
   "stranger-left": { title: "Stranger left the chat", text: "No worries, there are plenty more people to meet." },
   "stranger-disconnected": { title: "Stranger disconnected", text: "Looks like they lost connection. Find someone new below." },
@@ -237,7 +237,15 @@ export function MessageList() {
   return (
     <JumpToMessageContext value={jumpTo}>
       <div className="relative h-full">
-      <div ref={scrollRef} onScroll={onScroll} className="scrollbar-thin h-full overflow-y-auto px-1 pb-6">
+      <div
+      ref={scrollRef}
+      onScroll={onScroll}
+      role="log"
+      aria-label="Messages"
+      aria-live="off"
+      tabIndex={0}
+      className="scrollbar-thin h-full overflow-y-auto px-1 pb-6 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 rounded-2xl"
+    >
         <div ref={contentRef}>
           <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
             {virtualizer.getVirtualItems().map((row) => {

@@ -63,8 +63,10 @@ for each conversation, so nobody knows who you are.
 | **Sounds** | A gentle chime when you're matched and a soft pop for new messages. One tap to mute. |
 | **Notifications** | Get a heads-up when you're matched or messaged while usap is in another tab. |
 | **Install it** | Add usap to your phone's home screen or your computer like an app. |
+| **Save the chat** | Download the conversation as a text file. It's saved only on your device. |
 | **Light and dark mode** | Switch any time from the top corner. |
 | **Works on phones** | Made to feel at home on a small screen too. |
+| **Screen readers** | New messages, matches and nudges are read out, and everything works with the keyboard. |
 
 <p align="center">
   <img src="docs/screenshots/emoji.png" alt="Emoji picker" width="420" />

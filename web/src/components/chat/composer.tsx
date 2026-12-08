@@ -301,6 +301,7 @@ export function Composer() {
               }
             }}
             placeholder="Type a message..."
+            aria-label={editingId ? "Edit your message" : `Message ${strangerName}`}
             className="glass field-sizing-content block max-h-40 min-h-13 w-full resize-none rounded-[1.625rem] py-3.5 pr-32 pl-14 text-[0.95rem] shadow-lg shadow-black/5 transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-60"
           />
           <GamesButton disabled={!chatting} className="absolute right-[5.5rem] bottom-2" />

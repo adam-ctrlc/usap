@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef } from "react";
 import { ChatTopBar } from "@/components/chat/chat-top-bar";
 import { Composer } from "@/components/chat/composer";
+import { LiveAnnouncer } from "@/components/chat/live-announcer";
 import { MatchPreferencesDialog } from "@/components/chat/match-preferences-dialog";
 import { RulesView } from "@/components/chat/rules-view";
 import { MessageList } from "@/components/chat/message-list";
@@ -62,6 +63,7 @@ export function ChatRoom() {
         <SoundToggle />
       </SiteHeader>
 
+      <LiveAnnouncer />
       <main ref={rootRef} className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-3 pb-4 sm:px-6 sm:pb-6">
         <AnimatePresence mode="wait">
           {inChat ? (
