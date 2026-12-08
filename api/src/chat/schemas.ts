@@ -18,10 +18,11 @@ export const JoinSchema = z.object({
   region: z.string().regex(/^[A-Za-z_]{2,32}$/).optional(),
 });
 
-export const MessageSchema = z.object({
-  text: z.string().trim().min(1).max(chatConfig.maxMessageLength),
-  replyTo: messageId.optional(),
-});
+const text = z.string().trim().min(1).max(chatConfig.maxMessageLength);
+
+export const MessageSchema = z.object({ text, replyTo: messageId.optional() });
+
+export const EditSchema = z.object({ messageId, text });
 
 export const ReactSchema = z.object({ messageId, reaction: z.enum(REACTIONS).nullable() });
 
