@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="usap-g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2f7cf6"/>
+      <stop offset="1" stop-color="#22c3ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#usap-g)"/>
+  <g fill="#fff" opacity=".5">
+    <rect x="10" y="12" width="31" height="22" rx="11"/>
+    <path d="M15 30 L12.5 40 L24 33 Z"/>
+  </g>
+  <g fill="#fff" stroke="url(#usap-g)" stroke-width="3" paint-order="stroke" stroke-linejoin="round">
+    <path d="M34 26 h8 a11 11 0 0 1 0 22 h-0.5 l7.5 7 l-13.5 -7 h-1.5 a11 11 0 0 1 0 -22 z"/>
+  </g>
+  <g fill="#2f7cf6">
+    <circle cx="31.5" cy="37" r="2.6"/>
+    <circle cx="38.5" cy="37" r="2.6"/>
+    <circle cx="45.5" cy="37" r="2.6"/>
+  </g>
+</svg>

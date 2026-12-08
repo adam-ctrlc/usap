@@ -1,0 +1,9 @@
+node_modules
+.env
+.env.local
+dist
+.next
+.DS_Store
+graphify-out/
+*.tsbuildinfo
+.claude/settings.local.json

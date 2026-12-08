@@ -1,0 +1,8 @@
+packages:
+  - web
+  - api
+
+allowBuilds:
+  sharp: true
+  unrs-resolver: false
+  esbuild: true
