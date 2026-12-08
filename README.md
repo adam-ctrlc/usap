@@ -22,16 +22,23 @@ for each conversation, so nobody knows who you are.
 
 ## How it works
 
-1. **Press "Start chatting".** That's it, no forms.
-2. **usap finds you someone.** People who share your interests are matched first; if nobody does, you're
-   matched with anyone who's around.
-3. **Talk.** Say hi, react to messages, reply to something specific, or send an emoji.
-4. **Move on whenever you like.** Skip to a new person, or go back home. The chat ends for both of you.
+1. **Press "Start chatting".** If you like, add a few interests first (music, games, anime...).
+2. **Agree to the rules.** The first time only: you're 18 or older, and you'll be kind.
+3. **usap finds you someone.** People who share your interests are matched first, then people who speak your
+   language and live in your part of the world. If nobody fits, you're matched with anyone who's around.
+4. **Talk.** Say hi, react to messages, reply to something specific, or send an emoji.
+5. **Move on whenever you like.** Skip to a new person, or go back home. The chat ends for both of you.
 
 <p align="center">
   <img src="docs/screenshots/landing.png" alt="The usap home page" width="420" />
   &nbsp;
   <img src="docs/screenshots/searching.png" alt="usap looking for someone to talk to" width="420" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/rules.png" alt="The community rules shown before your first chat" width="420" />
+  &nbsp;
+  <img src="docs/screenshots/preferences.png" alt="Choosing interests, language and area" width="420" />
 </p>
 
 ## What you can do in a chat
@@ -42,8 +49,13 @@ for each conversation, so nobody knows who you are.
 | **Reactions** | Like, love, haha, wow, sad or angry on any message. Tap the reaction to see who reacted. |
 | **Replies** | Answer a specific message; the original is quoted above your reply. |
 | **Unsend** | Take back your message for everyone, or just hide a message on your side. |
-| **Typing indicator** | See when the other person is writing. |
+| **Icebreakers** | Not sure what to say? Get a fun question to start with. |
+| **Typing and seen** | See when the other person is writing and when they've read your message. |
+| **Times** | Hover a message to see when it was sent. |
+| **New messages button** | Scrolled up to reread something? A button tells you when new messages arrive. |
 | **Sounds** | A gentle chime when you're matched and a soft pop for new messages. One tap to mute. |
+| **Notifications** | Get a heads-up when you're matched or messaged while usap is in another tab. |
+| **Install it** | Add usap to your phone's home screen or your computer like an app. |
 | **Light and dark mode** | Switch any time from the top corner. |
 | **Works on phones** | Made to feel at home on a small screen too. |
 
@@ -58,8 +70,10 @@ for each conversation, so nobody knows who you are.
 Talking to strangers should feel fun, not risky. usap is built with that in mind:
 
 - **You stay anonymous.** No account, no email, no phone number. Your nickname changes every chat.
-- **Links can't be clicked.** Links in chat are shown as plain text. When a stranger sends one, you get a clear
-  warning not to open it, and when you type one, you're reminded not to share personal details.
+- **Community rules.** Everyone agrees to be 18+ and to be kind before their first chat.
+- **Bad words are hidden.** Slurs and strong swear words are replaced with asterisks before they reach you.
+- **Links can't be clicked.** Links in chat are shown as plain text. Every link comes with a short reminder to be
+  careful, and when you type one, you're reminded not to share personal details.
 - **Report and block in one step.** Report someone for spam, harassment, inappropriate messages, or seeming
   underage. The chat ends right away and you won't be matched with them again. They never find out who
   reported them.
