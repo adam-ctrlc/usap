@@ -4,6 +4,7 @@ import { AlertCircleIcon, ReplyIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { memo, useState } from "react";
 import { useJumpToMessage } from "@/components/chat/jump-context";
+import { EditHistory } from "@/components/chat/edit-history";
 import { SafetyNote } from "@/components/chat/safety-note";
 import { TranslationNote } from "@/components/chat/translation-note";
 import { MessageActions } from "@/components/chat/message-actions";
@@ -106,10 +107,10 @@ export const MessageBubble = memo(function MessageBubble({
     >
       {personalInfo && <SafetyNote kind={personalInfo} mine={mine} />}
       {withLink && <SafetyNote kind="link" mine={mine} />}
-      {(message.edited || beingEdited) && !message.unsent && (
-        <span className={cn("mb-0.5 px-1 text-[11px]", beingEdited ? "text-primary" : "text-muted-foreground")}>
-          {beingEdited ? "Editing..." : "Edited"}
-        </span>
+      {beingEdited && !message.unsent ? (
+        <span className="mb-0.5 px-1 text-[11px] text-primary">Editing...</span>
+      ) : (
+        message.edited && !message.unsent && <EditHistory message={message} mine={mine} />
       )}
 
       {replyLabel && (

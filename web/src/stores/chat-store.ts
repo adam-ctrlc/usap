@@ -36,6 +36,10 @@ export interface UiMessage {
   unsent?: boolean;
   /** The text was changed after sending. */
   edited?: boolean;
+  /** When the current text was written (set on edit). */
+  editedAt?: number;
+  /** Earlier versions, oldest first. Kept only on this device; wiped if the message is unsent. */
+  history?: { text: string; at: number }[];
 }
 
 interface ChatState {
@@ -144,6 +148,12 @@ interface ChatState {
 }
 
 const normalize = normalizeInterest;
+
+/** Apply an edit, keeping the previous text in the message's history. */
+function withEdit(m: UiMessage, text: string): UiMessage {
+  const history = [...(m.history ?? []), { text: m.text, at: m.editedAt ?? m.ts }];
+  return { ...m, text, edited: true, editedAt: Date.now(), history };
+}
 
 /** Last "seen" receipt sent, so the same one isn't sent twice. */
 let lastSeenSent: string | null = null;
@@ -268,7 +278,7 @@ export const useChatStore = create<ChatState>()(
         set({ editingId: null });
         if (!text || !before || before.from !== "me" || before.unsent || get().status !== "chatting") return;
         if (text === before.text) return;
-        set((s) => ({ messages: s.messages.map((m) => (m.id === messageId ? { ...m, text, edited: true } : m)) }));
+        set((s) => ({ messages: s.messages.map((m) => (m.id === messageId ? withEdit(m, text) : m)) }));
         getSocket().emit("chat:edit", { messageId, text }, (res) => {
           set((s) => ({
             messages: s.messages.map((m) => {
@@ -286,7 +296,7 @@ export const useChatStore = create<ChatState>()(
         const before = get().messages.find((m) => m.id === messageId);
         if (!before || before.from !== "me") return;
         set((s) => ({
-          messages: s.messages.map((m) => (m.id === messageId ? { ...m, text: "", unsent: true, reactions: {} } : m)),
+          messages: s.messages.map((m) => (m.id === messageId ? { ...m, text: "", unsent: true, reactions: {}, history: undefined } : m)),
           replyingTo: s.replyingTo === messageId ? null : s.replyingTo,
           editingId: s.editingId === messageId ? null : s.editingId,
         }));
@@ -463,7 +473,7 @@ export const useChatStore = create<ChatState>()(
         })),
       _onUnsent: ({ messageId }) =>
         set((s) => ({
-          messages: s.messages.map((m) => (m.id === messageId ? { ...m, text: "", unsent: true, reactions: {} } : m)),
+          messages: s.messages.map((m) => (m.id === messageId ? { ...m, text: "", unsent: true, reactions: {}, history: undefined } : m)),
           replyingTo: s.replyingTo === messageId ? null : s.replyingTo,
         })),
       _onEdited: ({ messageId, text }) => {
@@ -473,7 +483,7 @@ export const useChatStore = create<ChatState>()(
           delete translations[messageId];
           delete translatable[messageId];
           return {
-            messages: s.messages.map((m) => (m.id === messageId && m.from === "stranger" && !m.unsent ? { ...m, text, edited: true } : m)),
+            messages: s.messages.map((m) => (m.id === messageId && m.from === "stranger" && !m.unsent ? withEdit(m, text) : m)),
             translations,
             translatable,
           };
