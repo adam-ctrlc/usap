@@ -69,6 +69,10 @@ export interface ServerToClientEvents {
   "chat:unsent": (payload: { messageId: string }) => void;
   /** The stranger has seen your message (and everything before it). */
   "chat:seen": (payload: { messageId: string }) => void;
+  /** The stranger switched away from (or back to) the chat tab. */
+  "chat:presence": (payload: { away: boolean }) => void;
+  /** The stranger is checking whether you're still there. */
+  "chat:nudge": () => void;
   "chat:ended": (payload: { reason: EndReason }) => void;
 }
 
@@ -82,6 +86,10 @@ export interface ClientToServerEvents {
   "chat:react": (payload: { messageId: string; reaction: Reaction | null }) => void;
   /** Tell the stranger you've seen their message. */
   "chat:seen": (payload: { messageId: string }) => void;
+  /** Your tab went to the background (away) or came back. */
+  "chat:presence": (payload: { away: boolean }) => void;
+  /** Ask the stranger if they're still there (rate limited). */
+  "chat:nudge": (ack?: Ack) => void;
   /** Report the current stranger: ends the chat and blocks the pair from matching again. */
   "chat:report": (payload: { reason: ReportReason }, ack?: Ack) => void;
   "chat:leave": () => void;

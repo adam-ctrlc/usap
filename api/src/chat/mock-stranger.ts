@@ -103,6 +103,12 @@ export class MockStranger {
     this.pendingReply = this.later(between(600, 1400), () => this.say(replyTo(text)));
   }
 
+  /** Someone asked "still there?". */
+  onNudge() {
+    if (this.pendingReply) clearTimeout(this.pendingReply);
+    this.pendingReply = this.later(between(700, 1400), () => this.say(pick(["sorry, I'm here!", "haha yes still here", "oops, was making a snack. I'm back"])));
+  }
+
   stop() {
     this.stopped = true;
     for (const t of this.timers) clearTimeout(t);

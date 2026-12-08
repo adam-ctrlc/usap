@@ -20,6 +20,8 @@ export interface User {
   partnerId?: string;
   lastPartnerId?: string;
   lastPartnerAt?: number;
+  /** Last time this user nudged their partner. */
+  lastNudgeAt?: number;
   /** Timestamps of recent messages, for rate limiting. */
   recentMessages: number[];
 }

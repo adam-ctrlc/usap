@@ -39,6 +39,8 @@ export const chatConfig = {
   rematchCooldownMs: 15_000,
   /** How often the matchmaker re-scans the queue. */
   matchTickMs: 500,
+  /** At most one nudge ("still there?") per this long. */
+  nudgeCooldownMs: 20_000,
   maxMessageLength: 1_000,
   maxInterests: 8,
   maxInterestLength: 24,
