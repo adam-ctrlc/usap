@@ -55,6 +55,7 @@ for each conversation, so nobody knows who you are.
 | **Unsend** | Take back your message for everyone, or just hide a message on your side. |
 | **Edit** | Fix a typo after sending. The message shows "Edited" for both of you; tap it to see every earlier version. |
 | **Icebreakers** | Not sure what to say? Get a fun question to start with. |
+| **Mini games** | Play "Would you rather" or tic-tac-toe together, right above the chat, while you keep talking. |
 | **Typing and seen** | See when the other person is writing and when they've read your message. |
 | **Still there?** | If they switch tabs or don't see your message for a while, you can nudge them. If they nudge you, one tap says "I'm here". |
 | **Times** | Hover a message to see when it was sent. |

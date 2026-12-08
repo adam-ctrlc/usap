@@ -5,6 +5,8 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EmojiPickerButton } from "@/components/chat/emoji-picker-button";
+import { GameCard } from "@/components/chat/game-card";
+import { GamesButton } from "@/components/chat/games-button";
 import { StillThereNotice } from "@/components/chat/still-there-notice";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -181,6 +183,7 @@ export function Composer() {
           transition={spring.soft}
           className="flex flex-col gap-2"
         >
+          {chatting && <GameCard />}
           {chatting && <StillThereNotice />}
           <AnimatePresence initial={false}>
             {editingId && (
@@ -298,8 +301,9 @@ export function Composer() {
               }
             }}
             placeholder="Type a message..."
-            className="glass field-sizing-content block max-h-40 min-h-13 w-full resize-none rounded-[1.625rem] py-3.5 pr-24 pl-14 text-[0.95rem] shadow-lg shadow-black/5 transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-60"
+            className="glass field-sizing-content block max-h-40 min-h-13 w-full resize-none rounded-[1.625rem] py-3.5 pr-32 pl-14 text-[0.95rem] shadow-lg shadow-black/5 transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-60"
           />
+          <GamesButton disabled={!chatting} className="absolute right-[5.5rem] bottom-2" />
           <EmojiPickerButton onPick={insertEmoji} disabled={!chatting} className="absolute right-12 bottom-2" />
           <Hint label={editingId ? "Save edit" : "Send"} side="top">
           <motion.button

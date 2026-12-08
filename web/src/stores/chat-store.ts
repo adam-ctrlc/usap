@@ -5,7 +5,7 @@ import { detectRegion, resolveLanguage } from "@/lib/locale";
 import { notify } from "@/lib/notify";
 import { MAX_INTERESTS, normalizeInterest } from "@/lib/saved-prefs";
 import { getSocket } from "@/lib/socket";
-import type { EndReason, MatchPayload, Reaction, ReportReason } from "@/lib/socket-events";
+import type { EndReason, GameKind, GameView, MatchPayload, Reaction, ReportReason } from "@/lib/socket-events";
 import { sounds } from "@/lib/sounds";
 import { languageLabel } from "@/lib/locale";
 import { myLanguage, translatableLanguage, translateText } from "@/lib/translate";
@@ -82,6 +82,8 @@ interface ChatState {
   replyingTo: string | null;
   /** Your message being edited in the composer. */
   editingId: string | null;
+  /** The mini game in this chat, if any. */
+  game: GameView | null;
   strangerTyping: boolean;
   /** The stranger's chat tab is in the background. */
   strangerAway: boolean;
@@ -105,6 +107,12 @@ interface ChatState {
   showOriginal: (messageId: string) => void;
   react: (messageId: string, reaction: Reaction | null) => void;
   setEditingId: (id: string | null) => void;
+  inviteGame: (kind: GameKind) => void;
+  answerGame: (accept: boolean) => void;
+  playGame: (move: number) => void;
+  gameAgain: () => void;
+  quitGame: () => void;
+  _onGame: (payload: { game: GameView | null; note?: "declined" | "closed" }) => void;
   /** Save a new text for one of your messages. */
   editMessage: (messageId: string, text: string) => void;
   setReplyingTo: (messageId: string | null) => void;
@@ -203,6 +211,7 @@ export const useChatStore = create<ChatState>()(
       strangerTyping: false,
       strangerAway: false,
       nudgedAt: null,
+      game: null,
       endReason: null,
       matchedAt: null,
 
@@ -271,6 +280,34 @@ export const useChatStore = create<ChatState>()(
 
       setReplyingTo: (replyingTo) => set({ replyingTo, editingId: null }),
       setEditingId: (editingId) => set({ editingId, replyingTo: null }),
+
+      inviteGame: (kind) => {
+        if (get().status !== "chatting") return;
+        getSocket().emit("game:invite", { kind }, (res) => {
+          if (!res.ok) toast.error(res.error);
+        });
+      },
+      answerGame: (accept) => getSocket().emit("game:answer", { accept }),
+      playGame: (move) =>
+        getSocket().emit("game:play", { move }, (res) => {
+          if (!res.ok) toast.error(res.error);
+        }),
+      gameAgain: () => getSocket().emit("game:again"),
+      quitGame: () => {
+        set({ game: null });
+        getSocket().emit("game:quit");
+      },
+      _onGame: ({ game, note }) => {
+        const name = get().stranger?.nickname ?? "Stranger";
+        const invited = game?.status === "invited" && !game.invitedByMe && get().game?.id !== game.id;
+        if (invited) {
+          if (!get().muted) sounds.nudge();
+          if (get().notify) void notify(`${name} wants to play`, game.kind === "tic-tac-toe" ? "Tic-tac-toe" : "Would you rather", "usap-game");
+        }
+        if (note === "declined") toast(`${name} said no thanks`);
+        if (note === "closed") toast(`${name} closed the game`);
+        set({ game });
+      },
 
       editMessage: (messageId, raw) => {
         const text = raw.trim();
@@ -350,6 +387,7 @@ export const useChatStore = create<ChatState>()(
           strangerTyping: false,
           strangerAway: false,
           nudgedAt: null,
+          game: null,
           endReason: null,
           matchedAt: null,
         });
@@ -448,6 +486,7 @@ export const useChatStore = create<ChatState>()(
           strangerTyping: false,
           strangerAway: false,
           nudgedAt: null,
+          game: null,
           endReason: null,
           matchedAt: Date.now(),
         });
