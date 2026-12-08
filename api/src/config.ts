@@ -7,6 +7,8 @@ const EnvSchema = z.object({
   /** Dev helper: pair lonely users with a fake stranger (bot). Never enabled in production. */
   MOCK_STRANGER: z.enum(["true", "false"]).default("false"),
   MOCK_STRANGER_DELAY_MS: z.coerce.number().int().nonnegative().default(2500),
+  /** Extra words to mask in chat, comma-separated. */
+  EXTRA_BLOCKED_WORDS: z.string().default(""),
 });
 
 const parsed = EnvSchema.safeParse(process.env);

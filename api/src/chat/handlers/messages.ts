@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ChatMessage } from "../../types.js";
 import { takeMessageSlot } from "../rate-limit.js";
 import { MessageSchema } from "../schemas.js";
+import { maskBlockedWords } from "../word-filter.js";
 import { fail, type RegisterHandlers } from "./types.js";
 
 /** chat:message / chat:typing */
@@ -15,7 +16,8 @@ export const registerMessageHandlers: RegisterHandlers = (socket, user, ctx) => 
     if (!takeMessageSlot(user, now)) return fail(ack, "Slow down a little");
 
     const { text, replyTo } = parsed.data;
-    const message: ChatMessage = { id: randomUUID(), text, ts: now };
+    // Offensive words are masked for both sides: the sender sees the masked text in the ack.
+    const message: ChatMessage = { id: randomUUID(), text: maskBlockedWords(text), ts: now };
     if (replyTo && ctx.rooms.has(roomId, replyTo)) message.replyTo = replyTo;
 
     ctx.rooms.remember(roomId, message.id, user.id);

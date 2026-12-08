@@ -14,6 +14,8 @@ export const JoinSchema = z.object({
     .array(z.string().trim().toLowerCase().min(1).max(chatConfig.maxInterestLength))
     .max(chatConfig.maxInterests)
     .optional(),
+  language: z.string().regex(/^[a-z]{2,3}$/).optional(),
+  region: z.string().regex(/^[A-Za-z_]{2,32}$/).optional(),
 });
 
 export const MessageSchema = z.object({
@@ -24,5 +26,7 @@ export const MessageSchema = z.object({
 export const ReactSchema = z.object({ messageId, reaction: z.enum(REACTIONS).nullable() });
 
 export const UnsendSchema = z.object({ messageId });
+
+export const SeenSchema = z.object({ messageId });
 
 export const ReportSchema = z.object({ reason: z.enum(REPORT_REASONS) });

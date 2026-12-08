@@ -20,6 +20,9 @@ export function pairLonelyUsersWithBots(ctx: ChatContext) {
         if (user.roomId) ctx.rooms.remember(user.roomId, messageId, bot.id);
         socket.emit("chat:message", { id: messageId, text, ts: Date.now() });
       },
+      seen: (messageId) => {
+        if (user.partnerId === bot.id) socket.emit("chat:seen", { messageId });
+      },
       react: (messageId, reaction) => {
         if (user.partnerId === bot.id) socket.emit("chat:reaction", { messageId, reaction });
       },

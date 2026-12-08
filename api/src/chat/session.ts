@@ -6,7 +6,15 @@ import { state, type User } from "./state.js";
 type Identity = { nickname: string; animal: string };
 
 /** Mark `user` as chatting in `roomId` and tell them who they're talking to. */
-export function joinChat(ctx: ChatContext, user: User, roomId: string, partnerId: string, stranger: Identity, commonInterests: string[]) {
+export function joinChat(
+  ctx: ChatContext,
+  user: User,
+  roomId: string,
+  partnerId: string,
+  stranger: Identity,
+  commonInterests: string[],
+  sharedLanguage?: string,
+) {
   user.status = "chatting";
   user.roomId = roomId;
   user.partnerId = partnerId;
@@ -17,14 +25,16 @@ export function joinChat(ctx: ChatContext, user: User, roomId: string, partnerId
     stranger,
     you: { nickname: user.nickname, animal: user.animal },
     commonInterests,
+    sharedLanguage,
   });
 }
 
 /** Put two real users in a new chat room. */
 export function startChat(ctx: ChatContext, a: User, b: User, commonInterests: string[]) {
   const roomId = randomUUID();
-  joinChat(ctx, a, roomId, b.id, { nickname: b.nickname, animal: b.animal }, commonInterests);
-  joinChat(ctx, b, roomId, a.id, { nickname: a.nickname, animal: a.animal }, commonInterests);
+  const language = a.language && a.language === b.language ? a.language : undefined;
+  joinChat(ctx, a, roomId, b.id, { nickname: b.nickname, animal: b.animal }, commonInterests, language);
+  joinChat(ctx, b, roomId, a.id, { nickname: a.nickname, animal: a.animal }, commonInterests, language);
 }
 
 /** End `user`'s chat. Each side gets its own reason; null = don't notify that side. */

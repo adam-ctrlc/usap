@@ -16,6 +16,14 @@ export interface Stats {
   chatting: number;
 }
 
+export interface Report {
+  at: number;
+  reason: ReportReason;
+  /** Anonymous client ids (never names or messages: chats aren't stored). */
+  reporter: string;
+  reported: string;
+}
+
 export interface ChatMessage {
   id: string;
   text: string;
@@ -32,11 +40,17 @@ export interface MatchPayload {
   /** How the stranger sees you. */
   you: { nickname: string; animal: string };
   commonInterests: string[];
+  /** Language code you both prefer, if it's the same (e.g. "en"). */
+  sharedLanguage?: string;
 }
 
 export interface JoinPayload {
   nickname?: string;
   interests?: string[];
+  /** Preferred language code, e.g. "en". Used as a matching preference, never a requirement. */
+  language?: string;
+  /** Rough area from the browser time zone, e.g. "Asia". Used as a matching preference. */
+  region?: string;
 }
 
 export type AckResponse<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
@@ -51,6 +65,8 @@ export interface ServerToClientEvents {
   "chat:reaction": (payload: { messageId: string; reaction: Reaction | null }) => void;
   /** The stranger unsent one of their messages for everyone. */
   "chat:unsent": (payload: { messageId: string }) => void;
+  /** The stranger has seen your message (and everything before it). */
+  "chat:seen": (payload: { messageId: string }) => void;
   "chat:ended": (payload: { reason: EndReason }) => void;
 }
 
@@ -62,6 +78,8 @@ export interface ClientToServerEvents {
   "chat:unsend": (payload: { messageId: string }, ack?: Ack) => void;
   "chat:typing": (typing: boolean) => void;
   "chat:react": (payload: { messageId: string; reaction: Reaction | null }) => void;
+  /** Tell the stranger you've seen their message. */
+  "chat:seen": (payload: { messageId: string }) => void;
   /** Report the current stranger: ends the chat and blocks the pair from matching again. */
   "chat:report": (payload: { reason: ReportReason }, ack?: Ack) => void;
   "chat:leave": () => void;

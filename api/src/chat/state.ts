@@ -1,4 +1,4 @@
-import type { ReportReason, Stats } from "../types.js";
+import type { Report, ReportReason, Stats } from "../types.js";
 
 export type UserStatus = "idle" | "searching" | "chatting";
 
@@ -9,6 +9,9 @@ export interface User {
   nickname: string;
   animal: string;
   interests: string[];
+  /** Matching preferences (soft): same language / same area are preferred, never required. */
+  language?: string;
+  region?: string;
   status: UserStatus;
   queuedAt: number;
   roomId?: string;
@@ -32,7 +35,7 @@ class ChatState {
   /** clientId -> clientIds they must never be matched with again (in memory). */
   readonly blocks = new Map<string, Set<string>>();
   /** Recent reports, newest last (in memory, capped). Swap for a database to review them later. */
-  readonly reports: { at: number; reason: ReportReason; reporter: string; reported: string }[] = [];
+  readonly reports: Report[] = [];
 
   add(id: string, nickname: string, clientId = id): User {
     const user: User = { id, clientId, nickname, animal: "cat", interests: [], status: "idle", queuedAt: 0, recentMessages: [] };
@@ -87,7 +90,6 @@ class ChatState {
     this.reports.push({ at: Date.now(), ...report });
     if (this.reports.length > 500) this.reports.shift();
   }
-
   stats(): Stats {
     let searching = 0;
     let chatting = 0;

@@ -11,6 +11,7 @@ export interface MockStrangerHooks {
   typing: (on: boolean) => void;
   message: (text: string) => void;
   react: (messageId: string, reaction: "love" | "haha" | "like") => void;
+  seen: (messageId: string) => void;
   leave: () => void;
 }
 
@@ -77,6 +78,7 @@ export class MockStranger {
   /** Called whenever the human sends a message. Replies once to a burst of messages. */
   onMessage(text: string, messageId: string) {
     if (this.pendingReply) clearTimeout(this.pendingReply);
+    this.later(between(250, 600), () => this.hooks.seen(messageId));
     // Sometimes react to what you said, so reactions can be tested locally.
     if (Math.random() < 0.4) this.later(between(400, 900), () => this.hooks.react(messageId, pick(["love", "haha", "like"] as const)));
     if (/\b(bye|goodbye|cya|see ya)\b/i.test(text)) {

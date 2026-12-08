@@ -3,6 +3,7 @@ import { runMatchmaker } from "../matching.js";
 import { JoinSchema } from "../schemas.js";
 import { endChat } from "../session.js";
 import { state } from "../state.js";
+import { hasBlockedWord } from "../word-filter.js";
 import { fail, type RegisterHandlers } from "./types.js";
 
 /** queue:join / queue:leave */
@@ -14,9 +15,12 @@ export const registerQueueHandlers: RegisterHandlers = (socket, user, ctx) => {
     if (user.status === "chatting") endChat(ctx, user, "stranger-left", null);
     // A fresh anonymous identity for every new search, e.g. "Curious Otter".
     const identity = randomIdentity();
-    user.nickname = parsed.data.nickname || identity.nickname;
+    const { nickname, interests, language, region } = parsed.data;
+    user.nickname = nickname && !hasBlockedWord(nickname) ? nickname : identity.nickname;
     user.animal = identity.animal;
-    user.interests = [...new Set(parsed.data.interests ?? [])];
+    user.interests = [...new Set(interests ?? [])].filter((i) => !hasBlockedWord(i));
+    user.language = language;
+    user.region = region;
     state.enqueue(user);
 
     socket.emit("queue:searching");
