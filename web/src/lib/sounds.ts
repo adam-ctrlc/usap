@@ -31,6 +31,12 @@ export const sounds = {
     tone(660, 0, 0.18);
     tone(990, 0.12, 0.28);
   },
+  /** Three quick taps: the stranger nudged you. */
+  nudge() {
+    tone(784, 0, 0.08, 0.07, "triangle");
+    tone(784, 0.11, 0.08, 0.07, "triangle");
+    tone(1047, 0.22, 0.16, 0.06, "sine");
+  },
   /** Soft pop: a new message from the stranger. */
   message() {
     tone(880, 0, 0.09, 0.06, "triangle");

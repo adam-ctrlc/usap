@@ -19,6 +19,8 @@ export function useChatSocket({ autoStart = true }: { autoStart?: boolean } = {}
     socket.on("chat:reaction", s._onReaction);
     socket.on("chat:unsent", s._onUnsent);
     socket.on("chat:seen", s._onSeen);
+    socket.on("chat:presence", s._onPresence);
+    socket.on("chat:nudge", s._onNudge);
     socket.on("chat:ended", ({ reason }) => s._onEnded(reason));
     socket.on("connect_error", () => useChatStore.setState({ connectError: true }));
 

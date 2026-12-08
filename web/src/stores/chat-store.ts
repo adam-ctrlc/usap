@@ -75,6 +75,10 @@ interface ChatState {
   /** Message the composer is replying to. */
   replyingTo: string | null;
   strangerTyping: boolean;
+  /** The stranger's chat tab is in the background. */
+  strangerAway: boolean;
+  /** When the stranger last nudged you ("still there?"); null once handled. */
+  nudgedAt: number | null;
   endReason: LocalEndReason | null;
   matchedAt: number | null;
 
@@ -106,6 +110,11 @@ interface ChatState {
   leaveChat: () => void;
   sendMessage: (text: string) => void;
   setTyping: (typing: boolean) => void;
+  /** Tell the stranger whether your tab is in the background. */
+  reportPresence: (away: boolean) => void;
+  /** Ask the stranger if they're still there. Resolves false if it wasn't sent. */
+  nudge: () => Promise<boolean>;
+  dismissNudge: () => void;
 
   // socket -> store
   _onConnect: () => void;
@@ -114,6 +123,8 @@ interface ChatState {
   _onMatched: (payload: MatchPayload) => void;
   _onMessage: (msg: { id: string; text: string; ts: number; replyTo?: string }) => void;
   _onTyping: (typing: boolean) => void;
+  _onPresence: (payload: { away: boolean }) => void;
+  _onNudge: () => void;
   _onReaction: (payload: { messageId: string; reaction: Reaction | null }) => void;
   _onUnsent: (payload: { messageId: string }) => void;
   _onSeen: (payload: { messageId: string }) => void;
@@ -167,6 +178,8 @@ export const useChatStore = create<ChatState>()(
       translations: {},
       replyingTo: null,
       strangerTyping: false,
+      strangerAway: false,
+      nudgedAt: null,
       endReason: null,
       matchedAt: null,
 
@@ -284,6 +297,8 @@ export const useChatStore = create<ChatState>()(
           translatable: {},
           translations: {},
           strangerTyping: false,
+          strangerAway: false,
+          nudgedAt: null,
           endReason: null,
           matchedAt: null,
         });
@@ -312,6 +327,7 @@ export const useChatStore = create<ChatState>()(
         const replyTo = get().replyingTo ?? undefined;
         set((s) => ({
           replyingTo: null,
+          nudgedAt: null,
           messages: [...s.messages, { id: tempId, from: "me", text, ts: Date.now(), receivedAt: Date.now(), status: "sending", reactions: {}, replyTo }],
         }));
         getSocket().emit("chat:message", { text, replyTo }, (res) => {
@@ -330,6 +346,19 @@ export const useChatStore = create<ChatState>()(
       setTyping: (typing) => {
         if (get().status === "chatting") getSocket().emit("chat:typing", typing);
       },
+
+      reportPresence: (away) => {
+        if (get().status === "chatting") getSocket().emit("chat:presence", { away });
+      },
+      nudge: () =>
+        new Promise((resolve) => {
+          if (get().status !== "chatting") return resolve(false);
+          getSocket().emit("chat:nudge", (res) => {
+            if (!res.ok) toast.error(res.error);
+            resolve(res.ok);
+          });
+        }),
+      dismissNudge: () => set({ nudgedAt: null }),
 
       _onConnect: () => {
         set({ connected: true, connectError: false });
@@ -363,6 +392,8 @@ export const useChatStore = create<ChatState>()(
           translations: {},
           replyingTo: null,
           strangerTyping: false,
+          strangerAway: false,
+          nudgedAt: null,
           endReason: null,
           matchedAt: Date.now(),
         });
@@ -372,6 +403,7 @@ export const useChatStore = create<ChatState>()(
         if (get().notify) void notify(get().stranger?.nickname ?? "Stranger", text, "usap-message");
         set((s) => ({
           strangerTyping: false,
+          strangerAway: false,
           messages: [...s.messages, { id, text, ts, replyTo, receivedAt: Date.now(), from: "stranger", status: "sent", reactions: {} }],
         }));
         // In another language? Offer "See translation" (checked on this device, in the background).
@@ -391,7 +423,14 @@ export const useChatStore = create<ChatState>()(
           replyingTo: s.replyingTo === messageId ? null : s.replyingTo,
         })),
       _onSeen: ({ messageId }) => set({ seenId: messageId }),
-      _onTyping: (strangerTyping) => set({ strangerTyping }),
+      _onTyping: (strangerTyping) => set(strangerTyping ? { strangerTyping, strangerAway: false } : { strangerTyping }),
+      _onPresence: ({ away }) => set({ strangerAway: away }),
+      _onNudge: () => {
+        if (!get().muted) sounds.nudge();
+        const name = get().stranger?.nickname ?? "Stranger";
+        if (get().notify) void notify(`${name} nudged you`, "Are you still there?", "usap-nudge");
+        set({ nudgedAt: Date.now() });
+      },
       _onEnded: (endReason) => set({ status: "ended", endReason, strangerTyping: false, replyingTo: null }),
     }),
     {

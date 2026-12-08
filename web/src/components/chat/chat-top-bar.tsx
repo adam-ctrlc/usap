@@ -13,9 +13,10 @@ export function ChatTopBar({ skip }: { skip: SkipAction }) {
   const status = useChatStore((s) => s.status);
   const stranger = useChatStore((s) => s.stranger);
   const typing = useChatStore((s) => s.strangerTyping);
+  const away = useChatStore((s) => s.strangerAway);
 
   const ended = status === "ended";
-  const subtitle = ended ? "Left the chat" : typing ? "Typing..." : "Online";
+  const subtitle = ended ? "Left the chat" : typing ? "Typing..." : away ? "Away" : "Online";
 
   return (
     <div className="glass flex items-center gap-3 rounded-full py-1.5 pr-1.5 pl-1.5 shadow-lg shadow-black/5">
@@ -23,7 +24,7 @@ export function ChatTopBar({ skip }: { skip: SkipAction }) {
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate text-sm font-medium">{stranger?.nickname ?? "Stranger"}</p>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <StatusDot tone={ended ? "offline" : "online"} className="size-1.5" />
+          <StatusDot tone={ended || (away && !typing) ? "offline" : "online"} className="size-1.5" />
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={subtitle}

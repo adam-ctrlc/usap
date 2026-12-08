@@ -13,6 +13,7 @@ import { SiteHeader } from "@/components/site-header";
 import { NotificationToggle } from "@/components/notification-toggle";
 import { SoundToggle } from "@/components/sound-toggle";
 import { useChatSocket } from "@/hooks/use-chat-socket";
+import { usePresence } from "@/hooks/use-presence";
 import { useSeenReceipts } from "@/hooks/use-seen-receipts";
 import { useSkip } from "@/hooks/use-skip";
 import { useUnreadTitle } from "@/hooks/use-unread-title";
@@ -24,6 +25,7 @@ export function ChatRoom() {
   useChatSocket();
   useUnreadTitle();
   useSeenReceipts();
+  usePresence();
   const skip = useSkip();
   const needsRules = useChatStore((s) => s.hydrated && s.rulesAccepted < RULES_VERSION);
 

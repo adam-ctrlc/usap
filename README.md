@@ -55,6 +55,7 @@ for each conversation, so nobody knows who you are.
 | **Unsend** | Take back your message for everyone, or just hide a message on your side. |
 | **Icebreakers** | Not sure what to say? Get a fun question to start with. |
 | **Typing and seen** | See when the other person is writing and when they've read your message. |
+| **Still there?** | If they switch tabs or don't see your message for a while, you can nudge them. If they nudge you, one tap says "I'm here". |
 | **Times** | Hover a message to see when it was sent. |
 | **New messages button** | Scrolled up to reread something? A button tells you when new messages arrive. |
 | **Sounds** | A gentle chime when you're matched and a soft pop for new messages. One tap to mute. |

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EmojiPickerButton } from "@/components/chat/emoji-picker-button";
+import { StillThereNotice } from "@/components/chat/still-there-notice";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { GradientButton, Hint } from "@/components/kit";
@@ -151,6 +152,7 @@ export function Composer() {
           transition={spring.soft}
           className="flex flex-col gap-2"
         >
+          {chatting && <StillThereNotice />}
           <AnimatePresence initial={false}>
             {replyingTo && (
               <motion.div
