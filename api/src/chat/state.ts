@@ -9,6 +9,8 @@ export interface User {
   nickname: string;
   animal: string;
   interests: string[];
+  /** Topics of the interests ("valorant" -> "gaming"), for "related interest" matches. */
+  topics: string[];
   /** Matching preferences (soft): same language / same area are preferred, never required. */
   language?: string;
   region?: string;
@@ -29,8 +31,12 @@ class ChatState {
   readonly queue = new Set<string>();
   /** interest -> queued socket ids with that interest, so matching doesn't scan the whole queue. */
   readonly byInterest = new Map<string, Set<string>>();
+  /** topic -> queued socket ids with an interest in that topic. */
+  readonly byTopic = new Map<string, Set<string>>();
   /** What each queued user was indexed under (their interests can change before they're dequeued). */
-  private readonly indexed = new Map<string, string[]>();
+  private readonly indexed = new Map<string, { interests: string[]; topics: string[] }>();
+  /** clientId -> (clientId -> when they were last matched), for "don't keep meeting the same people". */
+  private readonly recentPairs = new Map<string, Map<string, number>>();
 
   /** clientId -> clientIds they must never be matched with again (in memory). */
   readonly blocks = new Map<string, Set<string>>();
@@ -38,7 +44,7 @@ class ChatState {
   readonly reports: Report[] = [];
 
   add(id: string, nickname: string, clientId = id): User {
-    const user: User = { id, clientId, nickname, animal: "cat", interests: [], status: "idle", queuedAt: 0, recentMessages: [] };
+    const user: User = { id, clientId, nickname, animal: "cat", interests: [], topics: [], status: "idle", queuedAt: 0, recentMessages: [] };
     this.users.set(id, user);
     return user;
   }
@@ -53,22 +59,48 @@ class ChatState {
     user.status = "searching";
     user.queuedAt = Date.now();
     this.queue.add(user.id);
-    for (const interest of user.interests) {
-      const set = this.byInterest.get(interest) ?? new Set<string>();
-      set.add(user.id);
-      this.byInterest.set(interest, set);
-    }
-    this.indexed.set(user.id, user.interests);
+    addTo(this.byInterest, user.interests, user.id);
+    addTo(this.byTopic, user.topics, user.id);
+    this.indexed.set(user.id, { interests: user.interests, topics: user.topics });
   }
 
   dequeue(id: string) {
     if (!this.queue.delete(id)) return;
-    for (const interest of this.indexed.get(id) ?? []) {
-      const set = this.byInterest.get(interest);
-      set?.delete(id);
-      if (set?.size === 0) this.byInterest.delete(interest);
+    const was = this.indexed.get(id);
+    if (was) {
+      removeFrom(this.byInterest, was.interests, id);
+      removeFrom(this.byTopic, was.topics, id);
     }
     this.indexed.delete(id);
+  }
+
+  rememberPair(a: string, b: string, now = Date.now()) {
+    for (const [x, y] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const recent = this.recentPairs.get(x) ?? new Map<string, number>();
+      recent.delete(y);
+      recent.set(y, now);
+      if (recent.size > 20) recent.delete(recent.keys().next().value!);
+      this.recentPairs.set(x, recent);
+    }
+    if (++this.pairsSinceSweep >= 1000) this.sweepRecentPairs(now);
+  }
+
+  pairedRecently(a: string, b: string, now: number, windowMs: number) {
+    const at = this.recentPairs.get(a)?.get(b);
+    return at !== undefined && now - at < windowMs;
+  }
+
+  private pairsSinceSweep = 0;
+  /** Forget pairs older than an hour so the map doesn't grow forever. */
+  private sweepRecentPairs(now: number) {
+    this.pairsSinceSweep = 0;
+    for (const [client, recent] of this.recentPairs) {
+      for (const [other, at] of recent) if (now - at > 3_600_000) recent.delete(other);
+      if (recent.size === 0) this.recentPairs.delete(client);
+    }
   }
 
   block(a: string, b: string) {
@@ -122,6 +154,22 @@ class ChatState {
       .sort((a, b) => b[1] - a[1])
       .slice(0, limit)
       .map(([interest, count]) => ({ interest, count }));
+  }
+}
+
+function addTo(index: Map<string, Set<string>>, keys: string[], id: string) {
+  for (const key of keys) {
+    const set = index.get(key) ?? new Set<string>();
+    set.add(id);
+    index.set(key, set);
+  }
+}
+
+function removeFrom(index: Map<string, Set<string>>, keys: string[], id: string) {
+  for (const key of keys) {
+    const set = index.get(key);
+    set?.delete(id);
+    if (set?.size === 0) index.delete(key);
   }
 }
 

@@ -14,6 +14,7 @@ export function joinChat(
   stranger: Identity,
   commonInterests: string[],
   sharedLanguage?: string,
+  sharedTopic?: string,
 ) {
   user.status = "chatting";
   user.roomId = roomId;
@@ -26,15 +27,16 @@ export function joinChat(
     you: { nickname: user.nickname, animal: user.animal },
     commonInterests,
     sharedLanguage,
+    sharedTopic,
   });
 }
 
 /** Put two real users in a new chat room. */
-export function startChat(ctx: ChatContext, a: User, b: User, commonInterests: string[]) {
+export function startChat(ctx: ChatContext, a: User, b: User, commonInterests: string[], sharedTopic?: string) {
   const roomId = randomUUID();
   const language = a.language && a.language === b.language ? a.language : undefined;
-  joinChat(ctx, a, roomId, b.id, { nickname: b.nickname, animal: b.animal }, commonInterests, language);
-  joinChat(ctx, b, roomId, a.id, { nickname: a.nickname, animal: a.animal }, commonInterests, language);
+  joinChat(ctx, a, roomId, b.id, { nickname: b.nickname, animal: b.animal }, commonInterests, language, sharedTopic);
+  joinChat(ctx, b, roomId, a.id, { nickname: a.nickname, animal: a.animal }, commonInterests, language, sharedTopic);
 }
 
 /** End `user`'s chat. Each side gets its own reason; null = don't notify that side. */

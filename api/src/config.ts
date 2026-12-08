@@ -25,12 +25,20 @@ export const env = {
 
 /** Tunables for matchmaking and chat. */
 export const chatConfig = {
-  /** After this long in the queue, a user may be matched with someone who shares no interests. */
-  interestTimeoutMs: 7_000,
+  /**
+   * Matching relaxes the longer you wait: at first only someone who shares an interest,
+   * then someone into a related topic, then anyone.
+   */
+  topicAfterMs: 2_000,
+  anyoneAfterMs: 5_000,
+  /** If nobody waiting shares even a related topic with you, stop waiting for one after this long. */
+  aloneGraceMs: 1_500,
+  /** People you talked to this recently are tried last (not blocked). */
+  recentPartnerWindowMs: 10 * 60_000,
   /** Avoid re-matching the same two people unless they've waited this long. */
   rematchCooldownMs: 15_000,
   /** How often the matchmaker re-scans the queue. */
-  matchTickMs: 1_000,
+  matchTickMs: 500,
   maxMessageLength: 1_000,
   maxInterests: 8,
   maxInterestLength: 24,

@@ -3,6 +3,7 @@ import { runMatchmaker } from "../matching.js";
 import { JoinSchema } from "../schemas.js";
 import { endChat } from "../session.js";
 import { state } from "../state.js";
+import { canonicalInterest, topicsOf } from "../interests.js";
 import { hasBlockedWord } from "../word-filter.js";
 import { fail, type RegisterHandlers } from "./types.js";
 
@@ -18,7 +19,8 @@ export const registerQueueHandlers: RegisterHandlers = (socket, user, ctx) => {
     const { nickname, interests, language, region } = parsed.data;
     user.nickname = nickname && !hasBlockedWord(nickname) ? nickname : identity.nickname;
     user.animal = identity.animal;
-    user.interests = [...new Set(interests ?? [])].filter((i) => !hasBlockedWord(i));
+    user.interests = [...new Set((interests ?? []).filter((i) => !hasBlockedWord(i)).map(canonicalInterest))];
+    user.topics = [...new Set(user.interests.flatMap(topicsOf))];
     user.language = language;
     user.region = region;
     state.enqueue(user);
