@@ -6,6 +6,7 @@ import { notify } from "@/lib/notify";
 import { MAX_INTERESTS, normalizeInterest } from "@/lib/saved-prefs";
 import { getSocket } from "@/lib/socket";
 import type { EndReason, GameKind, GameView, MatchPayload, Reaction, ReportReason } from "@/lib/socket-events";
+import { translate } from "@/lib/i18n";
 import { sounds } from "@/lib/sounds";
 import { languageLabel } from "@/lib/locale";
 import { myLanguage, translatableLanguage, translateText } from "@/lib/translate";
@@ -176,7 +177,7 @@ function joinQueue(s: Pick<ChatState, "nickname" | "interests" | "language" | "p
       region: s.preferNearby ? detectRegion() : undefined,
     },
     (res) => {
-      if (!res.ok) toast.error(res.error);
+      if (!res.ok) toast.error(translate(res.error));
     },
   );
 }
@@ -251,10 +252,10 @@ export const useChatStore = create<ChatState>()(
           return;
         }
         setT(undefined);
-        if (res.reason === "same-language") toast.info(`This message is already in ${languageLabel(myLanguage())}.`);
-        else if (res.reason === "unknown-language") toast.error("Couldn't tell which language this is.");
-        else if (res.reason === "unsupported") toast.error("Your browser can't translate this language.");
-        else toast.error("Couldn't translate this message.");
+        if (res.reason === "same-language") toast.info(translate("This message is already in {language}.", { language: languageLabel(myLanguage()) }));
+        else if (res.reason === "unknown-language") toast.error(translate("Couldn't tell which language this is."));
+        else if (res.reason === "unsupported") toast.error(translate("Your browser can't translate this language."));
+        else toast.error(translate("Couldn't translate this message."));
       },
       showOriginal: (messageId) =>
         set((s) => {
@@ -284,13 +285,13 @@ export const useChatStore = create<ChatState>()(
       inviteGame: (kind) => {
         if (get().status !== "chatting") return;
         getSocket().emit("game:invite", { kind }, (res) => {
-          if (!res.ok) toast.error(res.error);
+          if (!res.ok) toast.error(translate(res.error));
         });
       },
       answerGame: (accept) => getSocket().emit("game:answer", { accept }),
       playGame: (move) =>
         getSocket().emit("game:play", { move }, (res) => {
-          if (!res.ok) toast.error(res.error);
+          if (!res.ok) toast.error(translate(res.error));
         }),
       gameAgain: () => getSocket().emit("game:again"),
       quitGame: () => {
@@ -302,10 +303,10 @@ export const useChatStore = create<ChatState>()(
         const invited = game?.status === "invited" && !game.invitedByMe && get().game?.id !== game.id;
         if (invited) {
           if (!get().muted) sounds.nudge();
-          if (get().notify) void notify(`${name} wants to play`, game.kind === "tic-tac-toe" ? "Tic-tac-toe" : "Would you rather", "usap-game");
+          if (get().notify) void notify(translate("{name} wants to play", { name }), translate(game.kind === "tic-tac-toe" ? "Tic-tac-toe" : "Would you rather"), "usap-game");
         }
-        if (note === "declined") toast(`${name} said no thanks`);
-        if (note === "closed") toast(`${name} closed the game`);
+        if (note === "declined") toast(translate("{name} said no thanks", { name }));
+        if (note === "closed") toast(translate("{name} closed the game", { name }));
         set({ game });
       },
 
@@ -321,7 +322,7 @@ export const useChatStore = create<ChatState>()(
             messages: s.messages.map((m) => {
               if (m.id !== messageId) return m;
               if (res.ok && res.data) return { ...m, text: res.data.text };
-              if (!res.ok) toast.error(res.error);
+              if (!res.ok) toast.error(translate(res.error));
               return before;
             }),
           }));
@@ -339,7 +340,7 @@ export const useChatStore = create<ChatState>()(
         }));
         getSocket().emit("chat:unsend", { messageId }, (res) => {
           if (res.ok) return;
-          toast.error(res.error);
+          toast.error(translate(res.error));
           set((s) => ({ messages: s.messages.map((m) => (m.id === messageId ? before : m)) }));
         });
       },
@@ -426,7 +427,7 @@ export const useChatStore = create<ChatState>()(
               if (m.id !== tempId) return m;
               // The server may have masked offensive words: show what the stranger actually got.
               if (res.ok && res.data) return { ...m, id: res.data.id, text: res.data.text, ts: res.data.ts, status: "sent" };
-              if (!res.ok) toast.error(res.error);
+              if (!res.ok) toast.error(translate(res.error));
               return { ...m, status: "failed" };
             }),
           }));
@@ -444,7 +445,7 @@ export const useChatStore = create<ChatState>()(
         new Promise((resolve) => {
           if (get().status !== "chatting") return resolve(false);
           getSocket().emit("chat:nudge", (res) => {
-            if (!res.ok) toast.error(res.error);
+            if (!res.ok) toast.error(translate(res.error));
             resolve(res.ok);
           });
         }),
@@ -467,7 +468,7 @@ export const useChatStore = create<ChatState>()(
       _onMatched: ({ stranger, you, commonInterests, sharedLanguage, sharedTopic }) => {
         set({ rated: false });
         if (!get().muted) sounds.match();
-        if (get().notify) void notify("You're matched", `Say hi to ${stranger.nickname}`, "usap-match");
+        if (get().notify) void notify(translate("You're matched"), translate("Say hi to {name}", { name: stranger.nickname }), "usap-match");
         lastSeenSent = null;
         set({
           status: "chatting",
@@ -493,7 +494,7 @@ export const useChatStore = create<ChatState>()(
       },
       _onMessage: ({ id, text, ts, replyTo }) => {
         if (!get().muted) sounds.message();
-        if (get().notify) void notify(get().stranger?.nickname ?? "Stranger", text, "usap-message");
+        if (get().notify) void notify(get().stranger?.nickname ?? translate("Stranger"), text, "usap-message");
         set((s) => ({
           strangerTyping: false,
           strangerAway: false,
@@ -537,7 +538,7 @@ export const useChatStore = create<ChatState>()(
       _onNudge: () => {
         if (!get().muted) sounds.nudge();
         const name = get().stranger?.nickname ?? "Stranger";
-        if (get().notify) void notify(`${name} nudged you`, "Are you still there?", "usap-nudge");
+        if (get().notify) void notify(translate("{name} nudged you", { name }), translate("Are you still there?"), "usap-nudge");
         set({ nudgedAt: Date.now() });
       },
       _onEnded: (endReason) => set({ status: "ended", endReason, strangerTyping: false, replyingTo: null }),

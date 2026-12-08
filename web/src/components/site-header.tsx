@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { InstallButton } from "@/components/install-button";
+import { LanguageToggle } from "@/components/language-toggle";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ease } from "@/lib/motion";
@@ -19,6 +20,7 @@ export function SiteHeader({ className, children }: { className?: string; childr
       <div className="flex items-center gap-1 sm:gap-2">
         <InstallButton />
         {children}
+        <LanguageToggle />
         <ThemeToggle />
       </div>
     </motion.header>

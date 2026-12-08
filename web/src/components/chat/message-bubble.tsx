@@ -10,6 +10,7 @@ import { TranslationNote } from "@/components/chat/translation-note";
 import { MessageActions } from "@/components/chat/message-actions";
 import { ReactionsDialog } from "@/components/chat/reactions-dialog";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
+import { useT } from "@/lib/i18n";
 import { hasLink, splitLinks } from "@/lib/links";
 import { personalInfoIn } from "@/lib/personal-info";
 import { myLanguage, translationSupported } from "@/lib/translate";
@@ -42,6 +43,7 @@ export const MessageBubble = memo(function MessageBubble({
   /** The stranger has seen this message (shown under your latest seen one). */
   seen?: boolean;
 }) {
+  const t = useT();
   // Store actions are stable references, so memo() isn't broken by fresh callbacks each render.
   const react = useChatStore((s) => s.react);
   const setReplyingTo = useChatStore((s) => s.setReplyingTo);
@@ -79,13 +81,13 @@ export const MessageBubble = memo(function MessageBubble({
   const replyLabel = message.replyTo
     ? mine
       ? repliedTo?.from === "me"
-        ? "You replied to yourself"
-        : `You replied to ${strangerName}`
+        ? t("You replied to yourself")
+        : t("You replied to {name}", { name: strangerName })
       : repliedTo?.from === "stranger"
-        ? `${strangerName} replied to themself`
-        : `${strangerName} replied to you`
+        ? t("{name} replied to themself", { name: strangerName })
+        : t("{name} replied to you", { name: strangerName })
     : null;
-  const replySnippet = !repliedTo ? "Message removed" : repliedTo.unsent ? "Message unsent" : repliedTo.text;
+  const replySnippet = !repliedTo ? t("Message removed") : repliedTo.unsent ? t("Message unsent") : repliedTo.text;
 
   return (
     <motion.div
@@ -108,7 +110,7 @@ export const MessageBubble = memo(function MessageBubble({
       {personalInfo && <SafetyNote kind={personalInfo} mine={mine} />}
       {withLink && <SafetyNote kind="link" mine={mine} />}
       {beingEdited && !message.unsent ? (
-        <span className="mb-0.5 px-1 text-[11px] text-primary">Editing...</span>
+        <span className="mb-0.5 px-1 text-[11px] text-primary">{t("Editing...")}</span>
       ) : (
         message.edited && !message.unsent && <EditHistory message={message} mine={mine} />
       )}
@@ -149,7 +151,7 @@ export const MessageBubble = memo(function MessageBubble({
               transition={{ delay: 0.18, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className={cn("rounded-[1.25rem] border border-dashed border-border px-4 py-2 text-[0.9rem] text-muted-foreground italic", mine ? "origin-right" : "origin-left")}
             >
-              {mine ? "You unsent a message" : `${strangerName} unsent a message`}
+              {mine ? t("You unsent a message") : t("{name} unsent a message", { name: strangerName })}
             </motion.div>
           ) : (
             <motion.div
@@ -173,7 +175,7 @@ export const MessageBubble = memo(function MessageBubble({
                   // Deliberately NOT an <a>: links in chat are never clickable.
                   <span
                     key={i}
-                    title="Links are disabled in chat for your safety"
+                    title={t("Links are disabled in chat for your safety")}
                     className={cn(
                       "cursor-not-allowed rounded px-0.5 underline decoration-dotted underline-offset-2",
                       mine ? "bg-white/15" : "bg-foreground/10",
@@ -250,14 +252,14 @@ export const MessageBubble = memo(function MessageBubble({
             exit={{ opacity: 0 }}
             className={cn("flex items-center gap-1 px-1 text-[11px] text-muted-foreground", reactions.length > 0 ? "mt-4" : "mt-1")}
           >
-            <StrangerAvatar animal={strangerAnimal} className="size-3.5" /> Seen
+            <StrangerAvatar animal={strangerAnimal} className="size-3.5" /> {t("Seen")}
           </motion.span>
         )}
       </AnimatePresence>
 
       {failed && (
         <span className="mt-1 flex items-center gap-1 px-1 text-[11px] text-destructive">
-          <AlertCircleIcon className="size-3" /> Not sent
+          <AlertCircleIcon className="size-3" /> {t("Not sent")}
         </span>
       )}
     </motion.div>

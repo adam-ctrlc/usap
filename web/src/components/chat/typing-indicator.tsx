@@ -2,9 +2,11 @@
 
 import { motion } from "motion/react";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
+import { useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
 
 export function TypingIndicator({ animal }: { animal?: string }) {
+  const t = useT();
   return (
     <motion.div
       layout
@@ -13,7 +15,7 @@ export function TypingIndicator({ animal }: { animal?: string }) {
       exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
       transition={spring.snappy}
       className="mt-4 flex origin-bottom-left items-center gap-2"
-      aria-label="Stranger is typing"
+      aria-label={t("Stranger is typing")}
     >
       <StrangerAvatar animal={animal} className="size-8" />
       <div className="flex items-center gap-1 rounded-[1.25rem] border border-border/60 bg-card px-4 py-3.5">

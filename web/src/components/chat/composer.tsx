@@ -14,6 +14,7 @@ import { GradientButton, Hint } from "@/components/kit";
 import { buttonVariants } from "@/components/ui/button";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { hasLink } from "@/lib/links";
+import { useT } from "@/lib/i18n";
 import { PERSONAL_INFO_LABEL, personalInfoIn } from "@/lib/personal-info";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -23,12 +24,13 @@ const TYPING_IDLE_MS = 1500;
 
 /** Floating pill input with a round send button inside. Turns into "find someone new" once the chat ends. */
 export function Composer() {
+  const t = useT();
   const status = useChatStore((s) => s.status);
   const sendMessage = useChatStore((s) => s.sendMessage);
   const setTyping = useChatStore((s) => s.setTyping);
   const startSearch = useChatStore((s) => s.startSearch);
   const me = useChatStore((s) => s.me);
-  const strangerName = useChatStore((s) => s.stranger?.nickname ?? "Stranger");
+  const strangerName = useChatStore((s) => s.stranger?.nickname) ?? t("Stranger");
   const replyingTo = useChatStore((s) => (s.replyingTo ? s.messages.find((m) => m.id === s.replyingTo) : undefined));
   const setReplyingTo = useChatStore((s) => s.setReplyingTo);
   const editingId = useChatStore((s) => s.editingId);
@@ -45,9 +47,11 @@ export function Composer() {
   const canSend = chatting && text.trim().length > 0;
   const draftPersonal = chatting ? personalInfoIn(text) : null;
   const draftWarning = draftPersonal
-    ? `Heads up: that looks like ${PERSONAL_INFO_LABEL[draftPersonal]}. Strangers can save it and share it. Only send it if you're sure.`
+    ? t("Heads up: that looks like {thing}. Strangers can save it and share it. Only send it if you're sure.", {
+        thing: t(PERSONAL_INFO_LABEL[draftPersonal]),
+      })
     : chatting && hasLink(text)
-      ? "Heads up: links aren't clickable here, and the stranger will see a safety warning. Never share personal info or your socials with someone you just met."
+      ? t("Heads up: links aren't clickable here, and the stranger will see a safety warning. Never share personal info or your socials with someone you just met.")
       : null;
 
   const [prevStatus, setPrevStatus] = useState(status);
@@ -168,10 +172,10 @@ export function Composer() {
           className="flex items-center justify-center gap-2"
         >
           <GradientButton size="lg" onClick={startSearch} className="h-12 rounded-full px-6">
-            <RefreshCwIcon /> Find someone new
+            <RefreshCwIcon /> {t("Find someone new")}
           </GradientButton>
           <Link href="/" className={cn(buttonVariants({ variant: "outline" }), "h-12 rounded-full px-5")}>
-            <HomeIcon /> Home
+            <HomeIcon /> {t("Home")}
           </Link>
         </motion.div>
       ) : (
@@ -198,13 +202,13 @@ export function Composer() {
                 <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card/80 py-2 pr-2 pl-3.5">
                   <PencilIcon className="size-4 shrink-0 text-primary" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium">Editing message</p>
-                    <p className="truncate text-xs text-muted-foreground">Press Enter to save, Esc to cancel</p>
+                    <p className="text-xs font-medium">{t("Editing message")}</p>
+                    <p className="truncate text-xs text-muted-foreground">{t("Press Enter to save, Esc to cancel")}</p>
                   </div>
-                  <Hint label="Cancel edit" side="top">
+                  <Hint label={t("Cancel edit")} side="top">
                     <button
                       type="button"
-                      aria-label="Cancel edit"
+                      aria-label={t("Cancel edit")}
                       onClick={() => setEditingId(null)}
                       className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
@@ -227,14 +231,14 @@ export function Composer() {
                   <ReplyIcon className="size-4 shrink-0 text-primary" />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium">
-                      Replying to {replyingTo.from === "me" ? "yourself" : strangerName}
+                      {replyingTo.from === "me" ? t("Replying to yourself") : t("Replying to {name}", { name: strangerName })}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">{replyingTo.text}</p>
                   </div>
-                  <Hint label="Cancel reply" side="top">
+                  <Hint label={t("Cancel reply")} side="top">
                   <button
                     type="button"
-                    aria-label="Cancel reply"
+                    aria-label={t("Cancel reply")}
                     onClick={() => setReplyingTo(null)}
                     className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
@@ -266,11 +270,11 @@ export function Composer() {
           <Tooltip>
             <TooltipTrigger
               render={<div className="absolute bottom-2 left-2 z-10" />}
-              aria-label={me ? `You appear as ${me.nickname}` : "Your anonymous identity"}
+              aria-label={me ? t("You appear as {name}", { name: me.nickname }) : t("Your anonymous identity")}
             >
               <StrangerAvatar animal={me?.animal} tone="me" className="size-9" />
             </TooltipTrigger>
-            <TooltipContent side="top">{me ? `You appear as ${me.nickname}` : "You're anonymous"}</TooltipContent>
+            <TooltipContent side="top">{me ? t("You appear as {name}", { name: me.nickname }) : t("You're anonymous")}</TooltipContent>
           </Tooltip>
           <textarea
             ref={inputRef}
@@ -300,19 +304,19 @@ export function Composer() {
                 submit();
               }
             }}
-            placeholder="Type a message..."
-            aria-label={editingId ? "Edit your message" : `Message ${strangerName}`}
+            placeholder={t("Type a message...")}
+            aria-label={editingId ? t("Edit your message") : t("Message {name}", { name: strangerName })}
             className="glass field-sizing-content block max-h-40 min-h-13 w-full resize-none rounded-[1.625rem] py-3.5 pr-32 pl-14 text-[0.95rem] shadow-lg shadow-black/5 transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-60"
           />
           <GamesButton disabled={!chatting} className="absolute right-[5.5rem] bottom-2" />
           <EmojiPickerButton onPick={insertEmoji} disabled={!chatting} className="absolute right-12 bottom-2" />
-          <Hint label={editingId ? "Save edit" : "Send"} side="top">
+          <Hint label={editingId ? t("Save edit") : t("Send")} side="top">
           <motion.button
             ref={sendRef}
             type="button"
             onClick={submit}
             disabled={!canSend}
-            aria-label={editingId ? "Save edit" : "Send message"}
+            aria-label={editingId ? t("Save edit") : t("Send message")}
             whileTap={{ scale: 0.88 }}
             animate={{ scale: canSend ? 1 : 0.85, opacity: canSend ? 1 : 0.45 }}
             transition={spring.snappy}

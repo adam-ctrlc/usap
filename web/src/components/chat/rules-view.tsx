@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { GradientButton } from "@/components/kit";
 import { buttonVariants } from "@/components/ui/button";
+import { useT } from "@/lib/i18n";
 import { ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/stores/chat-store";
@@ -21,6 +22,7 @@ const RULES: { icon: LucideIcon; title: string; text: string }[] = [
 /** Shown once before your first chat (and again if the rules change). */
 export function RulesView() {
   const acceptRules = useChatStore((s) => s.acceptRules);
+  const t = useT();
 
   return (
     <motion.div
@@ -36,8 +38,8 @@ export function RulesView() {
             <ShieldCheckIcon className="size-5" />
           </div>
           <div>
-            <h2 className="text-lg font-medium tracking-tight">Before you start</h2>
-            <p className="text-sm text-muted-foreground">A few rules that keep usap fun for everyone.</p>
+            <h2 className="text-lg font-medium tracking-tight">{t("Before you start")}</h2>
+            <p className="text-sm text-muted-foreground">{t("A few rules that keep usap fun for everyone.")}</p>
           </div>
         </div>
 
@@ -52,7 +54,7 @@ export function RulesView() {
             >
               <r.icon className="mt-0.5 size-4 shrink-0 text-primary" />
               <span className="text-sm">
-                <span className="font-medium">{r.title}.</span> <span className="text-muted-foreground">{r.text}</span>
+                <span className="font-medium">{t(r.title)}.</span> <span className="text-muted-foreground">{t(r.text)}</span>
               </span>
             </motion.li>
           ))}
@@ -60,10 +62,10 @@ export function RulesView() {
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
           <GradientButton onClick={acceptRules} className="h-11 flex-1 rounded-full px-5">
-            I&apos;m 18+ and I agree
+            {t("I'm 18+ and I agree")}
           </GradientButton>
           <Link href="/" className={cn(buttonVariants({ variant: "ghost" }), "h-11 rounded-full px-5 text-muted-foreground")}>
-            <HomeIcon /> Not now
+            <HomeIcon /> {t("Not now")}
           </Link>
         </div>
       </div>

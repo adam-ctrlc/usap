@@ -64,6 +64,7 @@ for each conversation, so nobody knows who you are.
 | **Notifications** | Get a heads-up when you're matched or messaged while usap is in another tab. |
 | **Install it** | Add usap to your phone's home screen or your computer like an app. |
 | **Save the chat** | Download the conversation as a text file. It's saved only on your device. |
+| **English or Filipino** | Use the app in English or Filipino. Tap EN / FIL in the top corner. |
 | **Light and dark mode** | Switch any time from the top corner. |
 | **Works on phones** | Made to feel at home on a small screen too. |
 | **Screen readers** | New messages, matches and nudges are read out, and everything works with the keyboard. |

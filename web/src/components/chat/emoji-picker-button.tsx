@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { preconnect } from "react-dom";
 import { Hint } from "@/components/kit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const loadPanel = () => import("@/components/chat/emoji-picker-panel");
@@ -20,6 +21,7 @@ const EmojiPickerPanel = dynamic(loadPanel, {
 
 /** Smiley button that opens a searchable emoji picker. Stays open so you can pick several. */
 export function EmojiPickerButton({ onPick, disabled, className }: { onPick: (emoji: string) => void; disabled?: boolean; className?: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   // Warm up while idle: connect to the emoji CDN and fetch the picker code before the first click.
@@ -32,10 +34,10 @@ export function EmojiPickerButton({ onPick, disabled, className }: { onPick: (em
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Hint label="Emoji" side="top">
+      <Hint label={t("Emoji")} side="top">
       <PopoverTrigger
         disabled={disabled}
-        aria-label="Add emoji"
+        aria-label={t("Add emoji")}
         // Start downloading the picker as soon as the pointer/focus gets near it.
         onPointerEnter={() => void loadPanel()}
         onFocus={() => void loadPanel()}

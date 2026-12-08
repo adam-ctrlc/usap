@@ -10,6 +10,7 @@ import { SearchingIllustration } from "@/components/chat/searching-illustration"
 import { Chip, GradientButton } from "@/components/kit";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { SkipAction } from "@/hooks/use-skip";
+import { useT } from "@/lib/i18n";
 import { ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/stores/chat-store";
@@ -19,6 +20,7 @@ const PATIENCE_MS = 25_000;
 
 /** Waiting state: "searching the crowd", then a friendly "no one's around" if it takes too long. */
 export function SearchingView({ skip }: { skip: SkipAction }) {
+  const t = useT();
   const connectError = useChatStore((s) => s.connectError);
   const connected = useChatStore((s) => s.connected);
   const unreachable = connectError && !connected;
@@ -59,11 +61,11 @@ export function SearchingView({ skip }: { skip: SkipAction }) {
           {view === "searching" ? (
             <>
               <SearchingIllustration className="max-w-xs" />
-              <h2 className="mt-8 text-xl font-medium tracking-tight">Finding someone for you</h2>
-              <p className="mt-2 max-w-xs text-sm text-muted-foreground">Hang tight, this only takes a moment.</p>
+              <h2 className="mt-8 text-xl font-medium tracking-tight">{t("Finding someone for you")}</h2>
+              <p className="mt-2 max-w-xs text-sm text-muted-foreground">{t("Hang tight, this only takes a moment.")}</p>
               {interests.length > 0 && (
                 <div className="mt-4 flex max-w-sm flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
-                  Looking for people into
+                  {t("Looking for people into")}
                   {interests.map((i) => (
                     <Chip key={i} size="sm">
                       #{i}
@@ -73,28 +75,28 @@ export function SearchingView({ skip }: { skip: SkipAction }) {
               )}
               <MatchPreferencesDialog variant="link" className="mt-3" />
               <Button variant="ghost" onClick={skip.run} className="mt-4 rounded-full px-4 text-muted-foreground">
-                Cancel
+                {t("Cancel")}
               </Button>
             </>
           ) : (
             <>
               <NoOneIllustration className="max-w-xs" />
               <h2 className="mt-6 text-xl font-medium tracking-tight">
-                {view === "offline" ? "Can't reach the server" : "No one's around right now"}
+                {view === "offline" ? t("Can't reach the server") : t("No one's around right now")}
               </h2>
               <p className="mt-2 max-w-xs text-sm text-muted-foreground">
                 {view === "offline"
-                  ? "Check your connection. We'll keep trying in the background."
-                  : "It's a little quiet. Keep looking, or come back in a bit when more people are online."}
+                  ? t("Check your connection. We'll keep trying in the background.")
+                  : t("It's a little quiet. Keep looking, or come back in a bit when more people are online.")}
               </p>
               <div className="mt-8 flex items-center gap-2">
                 {view === "nobody" && (
                   <GradientButton onClick={keepLooking} className="h-11 rounded-full px-5">
-                    <SearchIcon /> Keep looking
+                    <SearchIcon /> {t("Keep looking")}
                   </GradientButton>
                 )}
                 <Link href="/" className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-full px-5")}>
-                  <HomeIcon /> Back home
+                  <HomeIcon /> {t("Back home")}
                 </Link>
               </div>
             </>

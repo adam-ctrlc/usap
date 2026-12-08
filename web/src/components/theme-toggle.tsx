@@ -4,15 +4,17 @@ import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Hint } from "@/components/kit/hint";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n";
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
+  const t = useT();
   return (
-    <Hint label={resolvedTheme === "dark" ? "Light mode" : "Dark mode"}>
+    <Hint label={resolvedTheme === "dark" ? t("Light mode") : t("Dark mode")}>
     <Button
       variant="ghost"
       size="icon"
-      aria-label="Toggle theme"
+      aria-label={t("Toggle theme")}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       className="relative rounded-full"
     >

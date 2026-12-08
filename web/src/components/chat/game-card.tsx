@@ -2,8 +2,10 @@
 
 import { Gamepad2Icon, RotateCcwIcon, XIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { Fragment, type ReactNode } from "react";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
 import { Hint } from "@/components/kit";
+import { useT } from "@/lib/i18n";
 import type { GameKind, GameView } from "@/lib/socket-events";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/stores/chat-store";
@@ -13,6 +15,14 @@ export const GAME_TITLES: Record<GameKind, string> = {
   "tic-tac-toe": "Tic-tac-toe",
 };
 
+/** Renders a translated sentence, swapping {placeholders} for styled nodes. */
+function rich(text: string, parts: Record<string, ReactNode>) {
+  return text.split(/(\{\w+\})/).map((s, i) => {
+    const k = /^\{(\w+)\}$/.exec(s)?.[1];
+    return k && k in parts ? <Fragment key={i}>{parts[k]}</Fragment> : s;
+  });
+}
+
 const card = "rounded-2xl border border-border/60 bg-card/80 p-3";
 const pill =
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
@@ -20,12 +30,13 @@ const primaryPill = cn(pill, "bg-primary text-primary-foreground hover:bg-primar
 const mutedPill = cn(pill, "bg-muted hover:bg-muted/70");
 
 function CloseButton() {
+  const t = useT();
   const quitGame = useChatStore((s) => s.quitGame);
   return (
-    <Hint label="Close game" side="top">
+    <Hint label={t("Close game")} side="top">
       <button
         type="button"
-        aria-label="Close game"
+        aria-label={t("Close game")}
         onClick={quitGame}
         className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
@@ -36,6 +47,7 @@ function CloseButton() {
 }
 
 function Invite({ game, name }: { game: GameView; name: string }) {
+  const t = useT();
   const answerGame = useChatStore((s) => s.answerGame);
   const quitGame = useChatStore((s) => s.quitGame);
   return (
@@ -44,28 +56,29 @@ function Invite({ game, name }: { game: GameView; name: string }) {
       <p className="min-w-0 flex-1 text-xs">
         {game.invitedByMe ? (
           <span className="text-muted-foreground">
-            Waiting for <span className="font-medium text-foreground">{name}</span> to join{" "}
-            <span className="font-medium text-foreground">{GAME_TITLES[game.kind]}</span>
-            ...
+            {rich(t("Waiting for {name} to join {game}..."), {
+              name: <span className="font-medium text-foreground">{name}</span>,
+              game: <span className="font-medium text-foreground">{t(GAME_TITLES[game.kind])}</span>,
+            })}
           </span>
         ) : (
-          <>
-            <span className="font-medium">{name}</span> wants to play{" "}
-            <span className="font-medium">{GAME_TITLES[game.kind]}</span>.
-          </>
+          rich(t("{name} wants to play {game}."), {
+            name: <span className="font-medium">{name}</span>,
+            game: <span className="font-medium">{t(GAME_TITLES[game.kind])}</span>,
+          })
         )}
       </p>
       {game.invitedByMe ? (
         <button type="button" onClick={quitGame} className={mutedPill}>
-          Cancel
+          {t("Cancel")}
         </button>
       ) : (
         <>
           <button type="button" onClick={() => answerGame(false)} className={mutedPill}>
-            No thanks
+            {t("No thanks")}
           </button>
           <button type="button" onClick={() => answerGame(true)} className={primaryPill}>
-            Play
+            {t("Play")}
           </button>
         </>
       )}
@@ -74,6 +87,7 @@ function Invite({ game, name }: { game: GameView; name: string }) {
 }
 
 function WouldYouRather({ game, name }: { game: GameView; name: string }) {
+  const t = useT();
   const playGame = useChatStore((s) => s.playGame);
   const gameAgain = useChatStore((s) => s.gameAgain);
   const me = useChatStore((s) => s.me);
@@ -83,21 +97,21 @@ function WouldYouRather({ game, name }: { game: GameView; name: string }) {
 
   const status = over
     ? game.myPick === game.theirPick
-      ? "You both picked the same!"
-      : "You picked differently."
+      ? t("You both picked the same!")
+      : t("You picked differently.")
     : game.myPick !== undefined
-      ? `Waiting for ${name}...`
+      ? t("Waiting for {name}...", { name })
       : game.theirPick === "hidden"
-        ? `${name} has picked. Your turn!`
-        : "Pick one. You'll see their answer after you both choose.";
+        ? t("{name} has picked. Your turn!", { name })
+        : t("Pick one. You'll see their answer after you both choose.");
 
   return (
     <div className={card}>
       <div className="mb-2 flex items-center gap-2 pl-0.5">
-        <p className="flex-1 text-xs font-medium">Would you rather...</p>
+        <p className="flex-1 text-xs font-medium">{t("Would you rather...")}</p>
         {!!game.rounds && (
           <span className="text-[11px] text-muted-foreground tabular-nums">
-            Same pick {game.agreed} of {game.rounds}
+            {t("Same pick {agreed} of {rounds}", { agreed: game.agreed ?? 0, rounds: game.rounds })}
           </span>
         )}
         <CloseButton />
@@ -136,7 +150,7 @@ function WouldYouRather({ game, name }: { game: GameView; name: string }) {
         </p>
         {over && (
           <button type="button" onClick={gameAgain} className={primaryPill}>
-            Next question
+            {t("Next question")}
           </button>
         )}
       </div>
@@ -145,6 +159,7 @@ function WouldYouRather({ game, name }: { game: GameView; name: string }) {
 }
 
 function TicTacToe({ game, name }: { game: GameView; name: string }) {
+  const t = useT();
   const playGame = useChatStore((s) => s.playGame);
   const gameAgain = useChatStore((s) => s.gameAgain);
   const mine = game.mySymbol ?? "X";
@@ -152,18 +167,18 @@ function TicTacToe({ game, name }: { game: GameView; name: string }) {
   const board = game.board ?? Array<null>(9).fill(null);
   const status =
     game.result === "won"
-      ? "You won!"
+      ? t("You won!")
       : game.result === "lost"
-        ? `${name} won`
+        ? t("{name} won", { name })
         : game.result === "draw"
-          ? "It's a draw"
+          ? t("It's a draw")
           : game.myTurn
-            ? "Your turn"
-            : `${name}'s turn...`;
+            ? t("Your turn")
+            : t("{name}'s turn...", { name });
 
   return (
     <div className={cn(card, "flex gap-4")}>
-      <div className="grid shrink-0 grid-cols-3 gap-1.5" role="grid" aria-label="Tic-tac-toe board">
+      <div className="grid shrink-0 grid-cols-3 gap-1.5" role="grid" aria-label={t("Tic-tac-toe board")}>
         {board.map((cell, i) => {
           const win = game.line?.includes(i);
           return (
@@ -172,7 +187,11 @@ function TicTacToe({ game, name }: { game: GameView; name: string }) {
               type="button"
               disabled={!game.myTurn || cell !== null}
               onClick={() => playGame(i)}
-              aria-label={`Row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${cell === null ? "empty" : cell === "me" ? mine : theirs}`}
+              aria-label={t("Row {row}, column {col}: {value}", {
+                row: Math.floor(i / 3) + 1,
+                col: (i % 3) + 1,
+                value: cell === null ? t("empty") : cell === "me" ? mine : theirs,
+              })}
               className={cn(
                 "grid size-11 place-items-center rounded-lg border text-lg font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 win ? "border-primary bg-primary/15" : "border-border/60 bg-background/40",
@@ -195,13 +214,13 @@ function TicTacToe({ game, name }: { game: GameView; name: string }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-2">
-          <p className="flex-1 text-xs font-medium">Tic-tac-toe</p>
+          <p className="flex-1 text-xs font-medium">{t("Tic-tac-toe")}</p>
           <CloseButton />
         </div>
         <p className="text-xs text-muted-foreground">
-          You&apos;re <span className="font-semibold text-primary">{mine}</span>
+          {rich(t("You're {symbol}"), { symbol: <span className="font-semibold text-primary">{mine}</span> })}
           {game.status === "playing" && game.myTurn && mine === "X" && board.every((c) => c === null)
-            ? ", you go first"
+            ? t(", you go first")
             : ""}
         </p>
         <p role="status" className={cn("mt-auto text-sm font-medium", game.result === "won" && "text-primary")}>
@@ -209,13 +228,13 @@ function TicTacToe({ game, name }: { game: GameView; name: string }) {
         </p>
         {game.score && (
           <p className="text-[11px] text-muted-foreground tabular-nums">
-            You {game.score.me} · {name} {game.score.them}
-            {game.score.draws > 0 && ` · Draws ${game.score.draws}`}
+            {t("You {me} · {name} {them}", { me: game.score.me, name, them: game.score.them })}
+            {game.score.draws > 0 && t(" · Draws {count}", { count: game.score.draws })}
           </p>
         )}
         {game.status === "over" && (
           <button type="button" onClick={gameAgain} className={cn(primaryPill, "mt-2 self-start")}>
-            <RotateCcwIcon className="size-3.5" /> Rematch
+            <RotateCcwIcon className="size-3.5" /> {t("Rematch")}
           </button>
         )}
       </div>
@@ -225,8 +244,9 @@ function TicTacToe({ game, name }: { game: GameView; name: string }) {
 
 /** The mini game, docked above the message box so you can keep chatting while you play. */
 export function GameCard() {
+  const t = useT();
   const game = useChatStore((s) => s.game);
-  const name = useChatStore((s) => s.stranger?.nickname ?? "Stranger");
+  const name = useChatStore((s) => s.stranger?.nickname) ?? t("Stranger");
   const view = game ? (game.status === "invited" ? "invite" : game.kind) : null;
   return (
     <AnimatePresence initial={false} mode="popLayout">

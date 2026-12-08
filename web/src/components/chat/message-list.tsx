@@ -3,13 +3,14 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDownIcon, GlobeIcon, LightbulbIcon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { EndedIllustration } from "@/components/chat/ended-illustration";
 import { JumpToMessageContext } from "@/components/chat/jump-context";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
 import { TypingIndicator } from "@/components/chat/typing-indicator";
 import { Chip, Hint } from "@/components/kit";
+import { useT } from "@/lib/i18n";
 import { randomIcebreaker } from "@/lib/icebreakers";
 import { languageLabel } from "@/lib/locale";
 import { spring } from "@/lib/motion";
@@ -23,11 +24,20 @@ export const ENDED_COPY: Record<LocalEndReason, { title: string; text: string }>
   reported: { title: "You reported this stranger", text: "Thanks for keeping usap safe. You won't be matched with them again." },
 };
 
+/** Renders a translated sentence, swapping {placeholders} for styled nodes. */
+function rich(text: string, parts: Record<string, ReactNode>) {
+  return text.split(/(\{\w+\})/).map((s, i) => {
+    const k = /^\{(\w+)\}$/.exec(s)?.[1];
+    return k && k in parts ? <Fragment key={i}>{parts[k]}</Fragment> : s;
+  });
+}
+
 /** How close to the bottom (px) still counts as "at the bottom" for auto-scrolling. */
 const STICK_THRESHOLD = 120;
 
 /** "You're X, chatting with Y" header with both animal avatars. */
 function ChatIntro() {
+  const t = useT();
   const stranger = useChatStore((s) => s.stranger);
   const me = useChatStore((s) => s.me);
   const common = useChatStore((s) => s.commonInterests);
@@ -63,12 +73,14 @@ function ChatIntro() {
         </motion.div>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
-        You&apos;re <span className="font-medium text-primary">{me?.nickname ?? "anonymous"}</span>, chatting with{" "}
-        <span className="font-medium text-foreground">{stranger?.nickname ?? "Stranger"}</span>. Say hi!
+        {rich(t("You're {me}, chatting with {stranger}. Say hi!"), {
+          me: <span className="font-medium text-primary">{me?.nickname ?? t("anonymous")}</span>,
+          stranger: <span className="font-medium text-foreground">{stranger?.nickname ?? t("Stranger")}</span>,
+        })}
       </p>
       {common.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center justify-center gap-1 text-xs text-muted-foreground">
-          You both like
+          {t("You both like")}
           {common.map((c, i) => (
             <Chip key={c} size="sm" animated delay={0.2 + i * 0.06}>
               #{c}
@@ -78,7 +90,7 @@ function ChatIntro() {
       )}
       {common.length === 0 && sharedTopic && (
         <div className="mt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground">
-          You&apos;re both into
+          {t("You're both into")}
           <Chip size="sm" animated delay={0.2}>
             {sharedTopic}
           </Chip>
@@ -86,7 +98,7 @@ function ChatIntro() {
       )}
       {sharedLanguage && (
         <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-          <GlobeIcon className="size-3" /> You both speak {languageLabel(sharedLanguage)}
+          <GlobeIcon className="size-3" /> {t("You both speak {language}", { language: languageLabel(sharedLanguage) })}
         </p>
       )}
       <AnimatePresence>
@@ -99,7 +111,7 @@ function ChatIntro() {
             className="mt-3"
           >
             <Chip variant="outline" onClick={icebreaker} className="px-3 py-1">
-              <LightbulbIcon className="size-3.5" /> Need an icebreaker?
+              <LightbulbIcon className="size-3.5" /> {t("Need an icebreaker?")}
             </Chip>
           </motion.div>
         )}
@@ -110,6 +122,7 @@ function ChatIntro() {
 
 /** "How was this chat?" thumbs up/down. Thumbs down a lot = matched with others like you first. */
 function RateChat() {
+  const t = useT();
   const rated = useChatStore((s) => s.rated);
   const rateChat = useChatStore((s) => s.rateChat);
   const thumb =
@@ -118,18 +131,18 @@ function RateChat() {
     <div className="mt-4 flex h-10 items-center gap-3 text-sm text-muted-foreground">
       {rated ? (
         <motion.span initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-          Thanks, that helps us match people better.
+          {t("Thanks, that helps us match people better.")}
         </motion.span>
       ) : (
         <>
-          <span>How was this chat?</span>
-          <Hint label="Good chat" side="top">
-            <button type="button" aria-label="Good chat" onClick={() => rateChat(true)} className={thumb}>
+          <span>{t("How was this chat?")}</span>
+          <Hint label={t("Good chat")} side="top">
+            <button type="button" aria-label={t("Good chat")} onClick={() => rateChat(true)} className={thumb}>
               <ThumbsUpIcon className="size-4" />
             </button>
           </Hint>
-          <Hint label="Not great" side="top">
-            <button type="button" aria-label="Not great" onClick={() => rateChat(false)} className={thumb}>
+          <Hint label={t("Not great")} side="top">
+            <button type="button" aria-label={t("Not great")} onClick={() => rateChat(false)} className={thumb}>
               <ThumbsDownIcon className="size-4" />
             </button>
           </Hint>
@@ -144,6 +157,7 @@ function RateChat() {
  * so a 1000-message chat renders as fast as a 10-message one. Row 0 is the intro header.
  */
 export function MessageList() {
+  const t = useT();
   const messages = useChatStore((s) => s.messages);
   const typing = useChatStore((s) => s.strangerTyping);
   const stranger = useChatStore((s) => s.stranger);
@@ -151,7 +165,7 @@ export function MessageList() {
   const endReason = useChatStore((s) => s.endReason);
   const seenId = useChatStore((s) => s.seenId);
   const byId = new Map(messages.map((m) => [m.id, m]));
-  const strangerName = stranger?.nickname ?? "Stranger";
+  const strangerName = stranger?.nickname ?? t("Stranger");
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -241,7 +255,7 @@ export function MessageList() {
       ref={scrollRef}
       onScroll={onScroll}
       role="log"
-      aria-label="Messages"
+      aria-label={t("Messages")}
       aria-live="off"
       tabIndex={0}
       className="scrollbar-thin h-full overflow-y-auto px-1 pb-6 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 rounded-2xl"
@@ -289,8 +303,8 @@ export function MessageList() {
                 className="mt-8 flex flex-col items-center pb-4 text-center"
               >
                 <EndedIllustration className="max-w-sm" />
-                <h3 className="mt-4 text-lg font-medium tracking-tight">{ENDED_COPY[endReason].title}</h3>
-                <p className="mt-1 max-w-xs text-sm text-muted-foreground">{ENDED_COPY[endReason].text}</p>
+                <h3 className="mt-4 text-lg font-medium tracking-tight">{t(ENDED_COPY[endReason].title)}</h3>
+                <p className="mt-1 max-w-xs text-sm text-muted-foreground">{t(ENDED_COPY[endReason].text)}</p>
                 {endReason !== "reported" && endReason !== "connection-lost" && <RateChat />}
               </motion.div>
             )}
@@ -301,7 +315,7 @@ export function MessageList() {
       <AnimatePresence>
         {away && (
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-            <Hint label="Jump to latest" side="top">
+            <Hint label={t("Jump to latest")} side="top">
             <motion.button
               type="button"
               onClick={jumpToLatest}
@@ -309,7 +323,11 @@ export function MessageList() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.9 }}
               transition={spring.snappy}
-              aria-label={unread > 0 ? `${unread} new message${unread === 1 ? "" : "s"}, jump to latest` : "Jump to latest message"}
+              aria-label={
+                unread > 0
+                  ? t(unread === 1 ? "{count} new message, jump to latest" : "{count} new messages, jump to latest", { count: unread })
+                  : t("Jump to latest message")
+              }
               className={
                 unread > 0
                   ? "pointer-events-auto flex h-9 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-lg shadow-brand/30"
@@ -317,7 +335,7 @@ export function MessageList() {
               }
             >
               <ArrowDownIcon className="size-4" />
-              {unread > 0 && `${unread} new message${unread === 1 ? "" : "s"}`}
+              {unread > 0 && t(unread === 1 ? "{count} new message" : "{count} new messages", { count: unread })}
             </motion.button>
             </Hint>
           </div>

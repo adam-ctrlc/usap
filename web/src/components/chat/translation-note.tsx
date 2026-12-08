@@ -1,4 +1,7 @@
+"use client";
+
 import { LanguagesIcon, LoaderCircleIcon } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import { languageLabel } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import type { Translation } from "@/stores/chat-store";
@@ -20,6 +23,7 @@ export function TranslationNote({
   onShowOriginal: () => void;
   className?: string;
 }) {
+  const t = useT();
   const base = cn("flex items-center gap-1 px-1 text-[11px] text-muted-foreground", className);
 
   if (translation?.status === "loading") {
@@ -27,16 +31,16 @@ export function TranslationNote({
     return (
       <span className={base} role="status">
         <LoaderCircleIcon className="size-3 animate-spin" />
-        {pct !== null ? `Downloading the language pack (${pct}%)` : "Translating..."}
+        {pct !== null ? t("Downloading the language pack ({pct}%)", { pct }) : t("Translating...")}
       </span>
     );
   }
   if (translation?.status === "done" && translation.showing) {
     return (
       <span className={base}>
-        <LanguagesIcon className="size-3 shrink-0" /> Translated from {languageLabel(translation.from)} on your device.
+        <LanguagesIcon className="size-3 shrink-0" /> {t("Translated from {language} on your device.", { language: languageLabel(translation.from) })}
         <button type="button" onClick={onShowOriginal} className={linkBtn}>
-          Show original
+          {t("Show original")}
         </button>
       </span>
     );
@@ -46,7 +50,7 @@ export function TranslationNote({
       <LanguagesIcon className="size-3 shrink-0" />
       {from && <>{languageLabel(from)}.</>}
       <button type="button" onClick={onTranslate} className={linkBtn}>
-        See translation
+        {t("See translation")}
       </button>
     </span>
   );

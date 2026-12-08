@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useT } from "@/lib/i18n";
 import type { ReportReason } from "@/lib/socket-events";
 import { useChatStore } from "@/stores/chat-store";
 
@@ -29,6 +30,7 @@ const REASONS: { value: ReportReason; label: string; hint: string }[] = [
 
 /** Flag button + dialog. Reporting ends the chat and blocks this stranger from matching with you again. */
 export function ReportDialog() {
+  const t = useT();
   const report = useChatStore((s) => s.report);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -39,17 +41,17 @@ export function ReportDialog() {
     setSending(true);
     const res = await report(reason);
     setSending(false);
-    if (!res.ok) return toast.error(res.error ?? "Couldn't send the report");
+    if (!res.ok) return toast.error(t(res.error ?? "Couldn't send the report"));
     setOpen(false);
     setReason(null);
-    toast.success("Reported. You won't be matched with them again.");
+    toast.success(t("Reported. You won't be matched with them again."));
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Hint label="Report">
+      <Hint label={t("Report")}>
         <DialogTrigger
-          aria-label="Report stranger"
+          aria-label={t("Report stranger")}
           className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring"
         >
           <FlagIcon className="size-4" />
@@ -58,10 +60,10 @@ export function ReportDialog() {
       <DialogContent className="gap-5 rounded-2xl p-5 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <FlagIcon className="size-4 text-destructive" /> Report this stranger
+            <FlagIcon className="size-4 text-destructive" /> {t("Report this stranger")}
           </DialogTitle>
           <DialogDescription>
-            The chat will end and you won&apos;t be matched with them again. They won&apos;t know who reported them.
+            {t("The chat will end and you won't be matched with them again. They won't know who reported them.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -73,8 +75,8 @@ export function ReportDialog() {
             >
               <RadioGroupItem value={r.value} className="mt-0.5" />
               <span className="grid gap-0.5">
-                <span className="font-medium">{r.label}</span>
-                <span className="text-xs text-muted-foreground">{r.hint}</span>
+                <span className="font-medium">{t(r.label)}</span>
+                <span className="text-xs text-muted-foreground">{t(r.hint)}</span>
               </span>
             </Label>
           ))}
@@ -82,7 +84,7 @@ export function ReportDialog() {
 
         <DialogFooter className="gap-2">
           <Button variant="ghost" onClick={() => setOpen(false)} className="h-10 rounded-full px-4">
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -90,7 +92,7 @@ export function ReportDialog() {
             onClick={submit}
             className="h-10 rounded-full px-5"
           >
-            {sending ? <LoaderCircleIcon className="animate-spin" /> : <FlagIcon />} Report and leave
+            {sending ? <LoaderCircleIcon className="animate-spin" /> : <FlagIcon />} {t("Report and leave")}
           </Button>
         </DialogFooter>
       </DialogContent>

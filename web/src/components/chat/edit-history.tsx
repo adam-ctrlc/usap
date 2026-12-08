@@ -2,6 +2,7 @@
 
 import { HistoryIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { UiMessage } from "@/stores/chat-store";
 
@@ -9,22 +10,23 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute:
 
 /** "Edited" label above a bubble. Click it to see every earlier version of the message. */
 export function EditHistory({ message, mine }: { message: UiMessage; mine: boolean }) {
+  const t = useT();
   const versions = [
-    ...(message.history ?? []).map((v, i) => ({ ...v, label: i === 0 ? "Original" : `Edit ${i}` })),
-    { text: message.text, at: message.editedAt ?? message.ts, label: "Now" },
+    ...(message.history ?? []).map((v, i) => ({ ...v, label: i === 0 ? t("Original") : t("Edit {n}", { n: i }) })),
+    { text: message.text, at: message.editedAt ?? message.ts, label: t("Now") },
   ].reverse();
 
   return (
     <Popover>
       <PopoverTrigger
         className="mb-0.5 rounded px-1 text-[11px] text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label="Edited. See edit history"
+        aria-label={t("Edited. See edit history")}
       >
-        Edited
+        {t("Edited")}
       </PopoverTrigger>
       <PopoverContent side="top" align={mine ? "end" : "start"} className="w-72 gap-0 rounded-2xl p-0">
         <div className="flex items-center gap-2 border-b border-border/60 px-4 py-2.5 text-sm font-medium">
-          <HistoryIcon className="size-4 text-muted-foreground" /> Edit history
+          <HistoryIcon className="size-4 text-muted-foreground" /> {t("Edit history")}
         </div>
         <ol className="max-h-72 overflow-y-auto p-2">
           {versions.map((v, i) => (

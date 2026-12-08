@@ -2,16 +2,18 @@
 
 import { EmojiPicker } from "frimousse";
 import { LoaderCircleIcon, SearchIcon } from "lucide-react";
+import { useT } from "@/lib/i18n";
 
 /** The picker itself (frimousse). Split out so it's only downloaded when the emoji button is used. */
 export default function EmojiPickerPanel({ onPick }: { onPick: (emoji: string) => void }) {
+  const t = useT();
   return (
     <EmojiPicker.Root onEmojiSelect={({ emoji }) => onPick(emoji)} columns={8} className="isolate flex h-[22rem] w-full flex-col">
       <div className="relative z-10 mx-2 mt-2">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <EmojiPicker.Search
           autoFocus
-          placeholder="Search emoji"
+          placeholder={t("Search emoji")}
           className="h-9 w-full rounded-xl border [&::-webkit-search-cancel-button]:appearance-none border-input bg-background/60 pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring"
         />
       </div>
@@ -20,7 +22,7 @@ export default function EmojiPickerPanel({ onPick }: { onPick: (emoji: string) =
           <LoaderCircleIcon className="size-5 animate-spin" />
         </EmojiPicker.Loading>
         <EmojiPicker.Empty className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
-          No emoji found.
+          {t("No emoji found.")}
         </EmojiPicker.Empty>
         <EmojiPicker.List
           className="pb-2 select-none"

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { StrangerAvatar } from "@/components/chat/stranger-avatar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useT } from "@/lib/i18n";
 import { REACTION_META, ReactionIcon } from "@/lib/reactions";
 import type { Reaction } from "@/lib/socket-events";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ export function ReactionsDialog({
   onRemoveMine: () => void;
   className?: string;
 }) {
+  const t = useT();
   const me = useChatStore((s) => s.me);
   const stranger = useChatStore((s) => s.stranger);
   const [open, setOpen] = useState(false);
@@ -29,13 +31,13 @@ export function ReactionsDialog({
   const people = [
     message.reactions.me && {
       key: "me" as const,
-      name: me?.nickname ?? "You",
+      name: me?.nickname ?? t("You"),
       animal: me?.animal,
       reaction: message.reactions.me,
     },
     message.reactions.stranger && {
       key: "stranger" as const,
-      name: stranger?.nickname ?? "Stranger",
+      name: stranger?.nickname ?? t("Stranger"),
       animal: stranger?.animal,
       reaction: message.reactions.stranger,
     },
@@ -54,7 +56,7 @@ export function ReactionsDialog({
       }}
     >
       <DialogTrigger
-        aria-label="See who reacted"
+        aria-label={t("See who reacted")}
         className={cn(
           "flex items-center gap-0.5 rounded-full border border-border bg-card px-1.5 py-0.5 shadow-sm transition-transform outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring",
           className,
@@ -68,7 +70,7 @@ export function ReactionsDialog({
 
       <DialogContent className="gap-3 rounded-2xl p-0 pb-2 sm:max-w-sm">
         <DialogHeader className="px-5 pt-5">
-          <DialogTitle className="text-center text-base">Message reactions</DialogTitle>
+          <DialogTitle className="text-center text-base">{t("Message reactions")}</DialogTitle>
         </DialogHeader>
 
         {/* tabs: All + one per emoji */}
@@ -86,7 +88,7 @@ export function ReactionsDialog({
                   active ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {k === "all" ? "All" : <ReactionIcon reaction={k} className="text-base" />}
+                {k === "all" ? t("All") : <ReactionIcon reaction={k} className="text-base" />}
                 <span>{count}</span>
                 {active && (
                   <motion.span
@@ -122,10 +124,10 @@ export function ReactionsDialog({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">
                       {p.name}
-                      {p.key === "me" && <span className="font-normal text-muted-foreground"> (you)</span>}
+                      {p.key === "me" && <span className="font-normal text-muted-foreground"> {t("(you)")}</span>}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      {removable ? "Click to remove" : REACTION_META[p.reaction].label}
+                      {removable ? t("Click to remove") : t(REACTION_META[p.reaction].label)}
                     </span>
                   </span>
                   <ReactionIcon reaction={p.reaction} className="text-2xl" />

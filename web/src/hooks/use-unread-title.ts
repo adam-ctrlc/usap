@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { translate } from "@/lib/i18n";
 import { useChatStore } from "@/stores/chat-store";
 
 /** Prefixes the tab title with an unread count while the tab is hidden. */
@@ -28,6 +29,6 @@ export function useUnreadTitle() {
     const last = messages.at(-1);
     if (!last || last.from !== "stranger" || !document.hidden) return;
     unread.current += 1;
-    document.title = `(${unread.current}) New message | ${baseTitle.current ?? "usap"}`;
+    document.title = `(${unread.current}) ${translate("New message")} | ${baseTitle.current ?? "usap"}`;
   }, [messages]);
 }

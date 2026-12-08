@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { api } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { detectLanguage, detectRegion, LANGUAGES, languageLabel, regionLabel } from "@/lib/locale";
 import { MAX_INTERESTS, STARTER_INTERESTS } from "@/lib/saved-prefs";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ import { useChatStore } from "@/stores/chat-store";
  * `variant="icon"` is the header button; `variant="link"` is the inline text button on the searching screen.
  */
 export function MatchPreferencesDialog({ variant = "icon", className }: { variant?: "icon" | "link"; className?: string }) {
+  const t = useT();
   const interests = useChatStore((s) => s.interests);
   const language = useChatStore((s) => s.language);
   const preferNearby = useChatStore((s) => s.preferNearby);
@@ -69,15 +71,16 @@ export function MatchPreferencesDialog({ variant = "icon", className }: { varian
 
   const suggestions = [...new Set([...trending, ...STARTER_INTERESTS])].filter((i) => !interests.includes(i)).slice(0, 10);
   const full = interests.length >= MAX_INTERESTS;
-  const detected = languageLabel(detectLanguage());
-  const languageText = language === "any" ? "Any language" : language ? languageLabel(language) : `${detected} (from your browser)`;
+  const detected = t(languageLabel(detectLanguage()));
+  const fromBrowser = t("{language} (from your browser)", { language: detected });
+  const languageText = language === "any" ? t("Any language") : language ? t(languageLabel(language)) : fromBrowser;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {variant === "icon" ? (
-        <Hint label="Match preferences">
+        <Hint label={t("Match preferences")}>
           <DialogTrigger
-            aria-label="Match preferences"
+            aria-label={t("Match preferences")}
             className={cn(
               "grid size-9 place-items-center rounded-full text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring",
               className,
@@ -94,31 +97,31 @@ export function MatchPreferencesDialog({ variant = "icon", className }: { varian
           )}
         >
           <SlidersHorizontalIcon className="size-3.5" />
-          {interests.length > 0 ? "Edit preferences" : "Add interests"}
+          {interests.length > 0 ? t("Edit preferences") : t("Add interests")}
         </DialogTrigger>
       )}
 
       <DialogContent className="gap-5 rounded-2xl p-5 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
-            <SlidersHorizontalIcon className="size-4 text-primary" /> Who would you like to meet?
+            <SlidersHorizontalIcon className="size-4 text-primary" /> {t("Who would you like to meet?")}
           </DialogTitle>
           <DialogDescription>
-            These are preferences, not filters. If nobody matches, you&apos;ll still meet someone.
+            {t("These are preferences, not filters. If nobody matches, you'll still meet someone.")}
           </DialogDescription>
         </DialogHeader>
 
         <section className="grid gap-2">
           <h3 className="flex items-center gap-1.5 text-sm font-medium">
-            <TagIcon className="size-3.5 text-muted-foreground" /> Interests
+            <TagIcon className="size-3.5 text-muted-foreground" /> {t("Interests")}
           </h3>
           <ActionInput
             value={draft}
             onValueChange={setDraft}
             onSubmit={add}
-            actionLabel="Add interest"
-            placeholder={full ? "That's the maximum (8)" : "Add an interest, like music"}
-            aria-label="New interest"
+            actionLabel={t("Add interest")}
+            placeholder={full ? t("That's the maximum (8)") : t("Add an interest, like music")}
+            aria-label={t("New interest")}
             disabled={full}
             maxLength={24}
           />
@@ -126,7 +129,7 @@ export function MatchPreferencesDialog({ variant = "icon", className }: { varian
             <div className="flex flex-wrap gap-1.5">
               <AnimatePresence initial={false}>
                 {interests.map((i) => (
-                  <Chip key={i} animated onRemove={() => removeInterest(i)} removeLabel={`Remove ${i}`}>
+                  <Chip key={i} animated onRemove={() => removeInterest(i)} removeLabel={t("Remove {interest}", { interest: i })}>
                     #{i}
                   </Chip>
                 ))}
@@ -135,7 +138,7 @@ export function MatchPreferencesDialog({ variant = "icon", className }: { varian
           )}
           {!full && suggestions.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-muted-foreground">Popular:</span>
+              <span className="text-xs text-muted-foreground">{t("Popular:")}</span>
               {suggestions.map((s) => (
                 <Chip key={s} variant="outline" size="sm" onClick={() => addInterest(s)}>
                   <PlusIcon className="size-3" /> {s}
@@ -147,21 +150,21 @@ export function MatchPreferencesDialog({ variant = "icon", className }: { varian
 
         <section className="grid gap-2">
           <h3 className="flex items-center gap-1.5 text-sm font-medium">
-            <GlobeIcon className="size-3.5 text-muted-foreground" /> Language
+            <GlobeIcon className="size-3.5 text-muted-foreground" /> {t("Language")}
           </h3>
           <DropdownMenu>
             <DropdownMenuTrigger className="flex h-10 items-center justify-between rounded-full border border-input px-4 text-sm transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
-              <span>Prefer people who speak: {languageText}</span>
+              <span>{t("Prefer people who speak: {language}", { language: languageText })}</span>
               <ChevronDownIcon className="size-4 text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-72 min-w-64 rounded-xl">
               <DropdownMenuRadioGroup value={language} onValueChange={(v) => setLanguage(String(v))}>
-                <DropdownMenuRadioItem value="">{detected} (from your browser)</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="any">Any language</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="">{fromBrowser}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="any">{t("Any language")}</DropdownMenuRadioItem>
                 <DropdownMenuSeparator />
                 {LANGUAGES.map((l) => (
                   <DropdownMenuRadioItem key={l.code} value={l.code}>
-                    {l.label}
+                    {t(l.label)}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -173,8 +176,8 @@ export function MatchPreferencesDialog({ variant = "icon", className }: { varian
           <span className="flex items-start gap-2.5">
             <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <span className="grid gap-0.5">
-              <span className="text-sm font-medium">Prefer people in {regionLabel(detectRegion())}</span>
-              <span className="text-xs text-muted-foreground">Based on your time zone only. Your location is never shared.</span>
+              <span className="text-sm font-medium">{t("Prefer people in {region}", { region: t(regionLabel(detectRegion())) })}</span>
+              <span className="text-xs text-muted-foreground">{t("Based on your time zone only. Your location is never shared.")}</span>
             </span>
           </span>
           <Switch checked={preferNearby} onCheckedChange={setPreferNearby} />
@@ -182,7 +185,7 @@ export function MatchPreferencesDialog({ variant = "icon", className }: { varian
 
         <DialogFooter>
           <Button onClick={() => onOpenChange(false)} className="h-10 rounded-full px-5">
-            <CheckIcon /> Done
+            <CheckIcon /> {t("Done")}
           </Button>
         </DialogFooter>
       </DialogContent>

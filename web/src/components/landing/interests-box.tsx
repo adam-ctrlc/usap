@@ -4,12 +4,14 @@ import { PlusIcon, TagIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, useSyncExternalStore } from "react";
 import { ActionInput, Chip } from "@/components/kit";
+import { useT } from "@/lib/i18n";
 import { MAX_INTERESTS, normalizeInterest, savedPrefs, STARTER_INTERESTS } from "@/lib/saved-prefs";
 
 /** Optional interests on the home page, so they're set before matching starts. Collapsed by default. */
 export function InterestsBox() {
   const raw = useSyncExternalStore(savedPrefs.subscribe, savedPrefs.snapshot, () => null);
   const interests = savedPrefs.interestsFrom(raw);
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
 
@@ -32,7 +34,9 @@ export function InterestsBox() {
         >
           <TagIcon className="size-3.5 shrink-0" />
           <span className="truncate">
-            {interests.length > 0 ? `Your interests: ${interests.map((i) => "#" + i).join(" ")}` : "Add interests (optional)"}
+            {interests.length > 0
+              ? t("Your interests: {list}", { list: interests.map((i) => "#" + i).join(" ") })
+              : t("Add interests (optional)")}
           </span>
         </button>
       ) : (
@@ -52,8 +56,8 @@ export function InterestsBox() {
                 add(draft);
                 setDraft("");
               }}
-              actionLabel="Add interest"
-              placeholder={full ? "That's the maximum (8)" : "Add an interest, like music"}
+              actionLabel={t("Add interest")}
+              placeholder={full ? t("That's the maximum (8)") : t("Add an interest, like music")}
               disabled={full}
               maxLength={24}
               className="w-full"
@@ -62,7 +66,7 @@ export function InterestsBox() {
               <div className="flex flex-wrap justify-center gap-1.5">
                 <AnimatePresence initial={false}>
                   {interests.map((i) => (
-                    <Chip key={i} animated onRemove={() => remove(i)} removeLabel={`Remove ${i}`}>
+                    <Chip key={i} animated onRemove={() => remove(i)} removeLabel={t("Remove {interest}", { interest: i })}>
                       #{i}
                     </Chip>
                   ))}
@@ -78,7 +82,7 @@ export function InterestsBox() {
                 ))}
               </div>
             )}
-            <p className="text-xs text-muted-foreground">We&apos;ll try to match you with someone who likes the same things.</p>
+            <p className="text-xs text-muted-foreground">{t("We'll try to match you with someone who likes the same things.")}</p>
           </div>
         </motion.div>
       )}

@@ -4,6 +4,7 @@ import { CopyIcon, EllipsisIcon, LanguagesIcon, PencilIcon, ReplyIcon, Trash2Ico
 import { toast } from "sonner";
 import { ReactionPicker } from "@/components/chat/reaction-picker";
 import { Hint } from "@/components/kit";
+import { useT } from "@/lib/i18n";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,6 +48,7 @@ export function MessageActions({
   onTranslate?: () => void;
   onShowOriginal?: () => void;
 }) {
+  const t = useT();
   const mine = message.from === "me";
   const sent = message.status === "sent";
   const usable = live && sent && !message.unsent;
@@ -60,15 +62,15 @@ export function MessageActions({
     >
       {usable && <ReactionPicker current={message.reactions.me} onPick={onReact} />}
       {usable && (
-        <Hint label="Reply" side="top">
-          <button type="button" aria-label="Reply" onClick={onReply} className={iconBtn}>
+        <Hint label={t("Reply")} side="top">
+          <button type="button" aria-label={t("Reply")} onClick={onReply} className={iconBtn}>
             <ReplyIcon className="size-4" />
           </button>
         </Hint>
       )}
       <DropdownMenu>
-        <Hint label="More" side="top">
-          <DropdownMenuTrigger aria-label="More" className={iconBtn}>
+        <Hint label={t("More")} side="top">
+          <DropdownMenuTrigger aria-label={t("More")} className={iconBtn}>
             <EllipsisIcon className="size-4" />
           </DropdownMenuTrigger>
         </Hint>
@@ -77,30 +79,30 @@ export function MessageActions({
             <DropdownMenuItem
               onClick={() => {
                 void navigator.clipboard.writeText(message.text);
-                toast.success("Copied");
+                toast.success(t("Copied"));
               }}
             >
-              <CopyIcon /> Copy text
+              <CopyIcon /> {t("Copy text")}
             </DropdownMenuItem>
           )}
           {canTranslate && (
             <DropdownMenuItem onClick={translated ? onShowOriginal : onTranslate}>
-              <LanguagesIcon /> {translated ? "Show original" : "Translate"}
+              <LanguagesIcon /> {translated ? t("Show original") : t("Translate")}
             </DropdownMenuItem>
           )}
           {mine && usable && (
             <DropdownMenuItem onClick={onEdit}>
-              <PencilIcon /> Edit
+              <PencilIcon /> {t("Edit")}
             </DropdownMenuItem>
           )}
           {mine && usable && (
             <DropdownMenuItem onClick={onUnsend}>
-              <Undo2Icon /> Unsend for everyone
+              <Undo2Icon /> {t("Unsend for everyone")}
             </DropdownMenuItem>
           )}
           {!message.unsent && <DropdownMenuSeparator />}
           <DropdownMenuItem variant="destructive" onClick={onRemove}>
-            <Trash2Icon /> Remove for you
+            <Trash2Icon /> {t("Remove for you")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
